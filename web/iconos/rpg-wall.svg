@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="RPG-Wall">
+  <g transform="translate(1.5 4)" shape-rendering="crispEdges">
+    <rect x="9" y="0" width="9" height="8" fill="#8bc8ea"/>
+    <rect x="18" y="8" width="9" height="8" fill="#0087d1"/>
+    <rect x="36" y="8" width="9" height="8" fill="#65b7e3"/>
+    <rect x="9" y="16" width="9" height="8" fill="#65b7e3"/>
+    <rect x="18" y="16" width="9" height="8" fill="#2b9bd9"/>
+    <rect x="27" y="16" width="9" height="8" fill="#0087d1"/>
+    <rect x="0" y="24" width="9" height="8" fill="#0087d1"/>
+    <rect x="18" y="24" width="9" height="8" fill="#0087d1"/>
+    <rect x="27" y="24" width="9" height="8" fill="#a5d5ef"/>
+    <rect x="9" y="32" width="9" height="8" fill="#4cabdf"/>
+  </g>
+</svg>
