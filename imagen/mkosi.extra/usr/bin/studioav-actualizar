@@ -6,9 +6,24 @@
 #   studioav-actualizar ARCHIVO.studioav
 #   studioav-actualizar --estado
 #   studioav-actualizar --volver          usar la versión anterior desde el próximo arranque
+#
+# La ventana «Actualizar StudioAV-OS» usa además --mirar, --datos y --ventana, que contestan en
+# líneas separadas por tabuladores.
 set -uo pipefail
 . /usr/libexec/studioav/sistema.sh
-fin() { echo "$1" >&2; exit 1; }
+ventana=""
+fin() { if [[ $ventana ]]; then printf 'error\t%s\n' "$1"; else echo "$1" >&2; fi; exit 1; }
+paso() { [[ ! $ventana ]] || printf 'paso\t%s\n' "$1"; }
+
+# Qué son estos archivos. No hace falta ser root.
+if [[ ${1:-} == --mirar ]]; then
+    for f in "${@:2}"; do
+        abrir_paquete "$f" || VERSION=""
+        printf 'paquete\t%s\t%s\n' "$VERSION" "$f"
+    done
+    exit 0
+fi
+[[ ${1:-} != --ventana ]] || { ventana=si; export LC_ALL=C.UTF-8; shift; }
 [[ $(id -u) == 0 ]] || fin "Hay que ejecutarlo como root."
 
 actual=$(sed -n 's/^IMAGE_VERSION="\?\([^"]*\)"\?$/\1/p' /usr/lib/os-release)
@@ -29,6 +44,15 @@ case ${1:-} in
     echo "En marcha:  $actual$(confirmada /efi "$actual" || echo " (sin confirmar todavía)")"
     echo "La otra:    ${en_otra:-ninguna}${en_otra:+$([[ $de_otra == *+0* ]] && echo " (no arrancó bien)")}"
     exit 0 ;;
+--datos)
+    # La otra versión: «anterior» o «lista» (se usará al reiniciar) o «mala» (no arrancó bien).
+    como=anterior
+    if [[ -z $de_otra ]]; then como="" en_otra=""
+    elif [[ $de_otra == *+0* ]]; then como=mala
+    elif [[ $de_otra == *+* ]] || elegida "$en_otra"; then como=lista
+    fi
+    printf 'datos\t%s\t%s\t%s\n' "$actual" "$en_otra" "$como"
+    exit 0 ;;
 --volver)
     [[ -n $de_otra ]] || fin "No hay otra versión instalada."
     # Sin contador: la elección es de una persona.
@@ -48,9 +72,11 @@ abrir_paquete "$archivo" || fin "El archivo no es una actualización de StudioAV
 mas_nueva "$VERSION" "$actual" || fin "La $VERSION es anterior a la $actual. Para volver a la anterior: studioav-actualizar --volver"
 confirmada /efi "$actual" || fin "La versión en marcha se acaba de instalar y aún no está confirmada. Prueba en unos minutos."
 
-echo "Actualizando de la $actual a la $VERSION. El equipo sigue funcionando."
+[[ $ventana ]] && printf 'bytes\t%s\n' "$RAIZ_BYTES" || echo "Actualizando de la $actual a la $VERSION. El equipo sigue funcionando."
+paso "Guardando una copia de la configuración"
 # Copia de la configuración de los programas, por si hubiera que mirar cómo estaba.
-mkdir -p /datos/copias
+# Solo para root: puede llevar claves de los programas.
+install -d -m 700 /datos/copias
 tar -czf "/datos/copias/configuracion-$actual.tar.gz" -C /home/operador .config 2>/dev/null
 ls -t /datos/copias/configuracion-*.tar.gz | tail -n +4 | xargs -r rm -f
 
@@ -60,8 +86,11 @@ for f in $efi/studioav_*.efi $efi/*.tmp; do
     [[ -e $f && $f != "$efi/studioav_$actual.efi" ]] && rm -f "$f"
 done
 sync -f $efi
-escribir_raiz "$archivo" "$disco" $otra || fin "No se pudo escribir la versión nueva. El equipo sigue con la $actual."
+paso "Copiando el sistema nuevo"
+escribir_raiz "$archivo" "$disco" $otra || fin "No se ha podido copiar entera: se ha quitado el USB, o el archivo está dañado. El equipo sigue con la $actual."
+paso "Preparando el arranque"
 escribir_efi "$archivo" /efi +3 || fin "No se pudo preparar el arranque. El equipo sigue con la $actual."
 olvidar_eleccion
+[[ ! $ventana ]] || { echo listo; exit 0; }
 echo
 echo "Lista la $VERSION: se usará al reiniciar (systemctl reboot)."

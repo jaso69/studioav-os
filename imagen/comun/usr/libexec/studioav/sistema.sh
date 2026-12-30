@@ -94,12 +94,16 @@ FIN
 # La versión $2 ha demostrado que arranca, según la ESP montada en $1 (su .efi ya no lleva contador).
 confirmada() { [[ -n $2 && -e $1/EFI/Linux/studioav_$2.efi ]]; }
 
+ELEGIDA=/sys/firmware/efi/efivars/LoaderEntryDefault-4a67b082-0a4c-41cf-b6c7-440b29bb8c4f
+
+# La versión elegida a mano es la $1. (La variable: 4 bytes de atributos y el nombre en UTF-16.)
+elegida() { [[ $(tail -c +5 "$ELEGIDA" 2>/dev/null | tr -d '\0') == "studioav_$1.efi" ]]; }
+
 # Olvida la versión elegida a mano con «studioav-actualizar --volver»: arranca la más nueva.
 olvidar_eleccion() {
-    local v=/sys/firmware/efi/efivars/LoaderEntryDefault-4a67b082-0a4c-41cf-b6c7-440b29bb8c4f
-    [[ -e $v ]] || return 0
-    chattr -i "$v" 2>/dev/null
-    rm -f "$v"
+    [[ -e $ELEGIDA ]] || return 0
+    chattr -i "$ELEGIDA" 2>/dev/null
+    rm -f "$ELEGIDA"
 }
 
 # $1 es una versión más nueva que $2.

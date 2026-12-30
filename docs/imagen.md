@@ -55,11 +55,19 @@ sudo dd if=imagen/mkosi.output/studioav-os_VERSIÓN.iso of=/dev/sdX bs=4M conv=f
 ```
 
 La etiqueta de la ISO es `STUDIOAV` y la de la partición de arranque instalada, `STUDIOAVEFI`: tienen que ser
-distintas, porque el instalador busca su medio por la etiqueta.
+distintas, porque el instalador busca su medio por la etiqueta. La ISO va además como partición 1
+(`-partition_offset`): sin eso, el escritorio no abre el USB donde se graba.
 
 ## Actualizar
 
-Con la ISO en un USB, o en marcha, como root:
+Con el equipo en marcha, desde la ventana **Actualizar StudioAV-OS** del menú: se conecta un USB y se pulsa
+«Actualizar». Sirve el USB de instalación de la versión nueva o cualquiera con el archivo `.studioav`; también lo
+encuentra en Descargas y el Escritorio, y se abre con doble clic. Desde ahí se vuelve además a la versión anterior. También
+se puede arrancar con el USB de instalación.
+
+La ventana es `usr/libexec/studioav/actualizador` y el trabajo lo hace `studioav-actualizar`. No pide contraseña a quien
+está delante del equipo (`com.studioavos.actualizar.policy`): solo entran versiones firmadas y más nuevas. Por SSH, como
+root:
 
 ```sh
 studioav-actualizar ARCHIVO.studioav
@@ -176,3 +184,10 @@ El escritorio y el instalador gráfico, probados en máquina virtual el mismo d�
 
 **Sin probar:** un equipo real, gráficas de verdad (NVIDIA incluida), pantallas táctiles y 4K, Stream Deck, MIDI,
 capturadoras y sonido.
+
+La ventana de actualización, probada en máquina virtual el mismo día con la 0.5.0 y la 0.5.0.1:
+
+- Actualización desde un USB con el archivo y desde el USB de instalación, sin contraseña, en medio minuto. Reinicio
+  desde la ventana, versión nueva confirmada y vuelta a la anterior.
+- Archivo dañado, archivo falso, versión repetida y USB quitado a mitad: lo explica y el equipo sigue con su versión.
+- No se deja cerrar a mitad.

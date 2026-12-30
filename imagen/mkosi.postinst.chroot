@@ -51,3 +51,7 @@ systemctl --global enable studioav-grabacion.service
 # medias, es lo que tardarían en volver los diálogos de abrir y guardar.
 sed -i 's/"service_start_timeout">120000</"service_start_timeout">15000</' /usr/share/dbus-1/session.conf
 grep -q '"service_start_timeout">15000<' /usr/share/dbus-1/session.conf
+
+# Doble clic en un .studioav abre «Actualizar StudioAV-OS».
+update-mime-database /usr/share/mime
+update-desktop-database /usr/share/applications

@@ -1,0 +1,337 @@
+#!/usr/bin/python3
+"""«Actualizar StudioAV-OS»: con un USB y dos clics, y el equipo en marcha.
+
+Busca los archivos .studioav de los USB que se conecten (también los de la ISO de instalación) y de
+Descargas y el Escritorio. El trabajo lo hace studioav-actualizar.
+"""
+import glob, os, re, subprocess, sys, threading
+
+import gi
+
+gi.require_version("Gtk", "4.0")
+from gi.repository import Gio, GLib, Gtk
+
+sys.path.insert(0, "/usr/lib/studioav")
+from aspecto import boton, caja, lanzar, letrero, vaciar, vestir
+
+ORDEN = os.environ.get("STUDIOAV_ORDEN", "/usr/bin/studioav-actualizar")
+COMO_ROOT = [ORDEN] if "STUDIOAV_ORDEN" in os.environ else ["pkexec", ORDEN]
+UDISKS = "org.freedesktop.UDisks2"
+
+
+def numeros(v):
+    return [int(x) for x in v.split(".") if x]
+
+
+class Memorias:
+    """Los USB y DVD conectados. Los abre sin preguntar, y al terminar cierra los que abrió."""
+
+    def __init__(self, al_cambiar):
+        self.al_cambiar, self.abiertas, self.intentadas, self.espera = al_cambiar, [], set(), 0
+        try:
+            self.todo = Gio.DBusObjectManagerClient.new_for_bus_sync(
+                Gio.BusType.SYSTEM, Gio.DBusObjectManagerClientFlags.NONE, UDISKS, "/org/freedesktop/UDisks2", None, None, None)
+        except GLib.Error as e:
+            print("Sin UDisks2:", e.message, flush=True)
+            self.todo = None
+            return
+        for s in ("object-added", "object-removed", "interface-added", "interface-removed", "interface-proxy-properties-changed"):
+            self.todo.connect(s, self.cambio)
+
+    def cambio(self, *_):
+        # Al conectar un USB llegan muchos avisos seguidos.
+        if self.espera:
+            GLib.source_remove(self.espera)
+        self.espera = GLib.timeout_add(400, self.avisar)
+
+    def avisar(self):
+        self.espera = 0
+        self.al_cambiar()
+        return False
+
+    def carpetas(self):
+        """Las carpetas (nombre, ruta) de las que ya están abiertas; abre las demás."""
+        r, presentes = [], set()
+        for o in self.todo.get_objects() if self.todo else ():
+            bloque, sistema = o.get_interface(UDISKS + ".Block"), o.get_interface(UDISKS + ".Filesystem")
+            if not bloque or not sistema:
+                continue
+            de = lambda n: (v := bloque.get_cached_property(n)) and v.unpack()
+            if de("HintSystem") or de("HintIgnore"):
+                continue
+            ruta = o.get_object_path()
+            presentes.add(ruta)
+            puntos = sistema.get_cached_property("MountPoints")
+            puntos = [bytes(p).rstrip(b"\0").decode("utf-8", "replace") for p in puntos.unpack()] if puntos else []
+            if puntos:
+                r.append((de("IdLabel") or "USB", puntos[0]))
+            elif ruta not in self.intentadas:
+                self.intentadas.add(ruta)
+                sistema.call("Mount", GLib.Variant("(a{sv})", ({},)), Gio.DBusCallFlags.NONE, 30000, None, self.abierta, ruta)
+        self.intentadas &= presentes
+        return r
+
+    def abierta(self, sistema, resultado, ruta):
+        try:
+            sistema.call_finish(resultado)
+            self.abiertas.append(sistema)
+        except GLib.Error as e:
+            print(ruta, e.message, flush=True)
+        self.cambio()
+
+    def cerrar(self):
+        for s in self.abiertas:
+            try:
+                s.call_sync("Unmount", GLib.Variant("(a{sv})", ({},)), Gio.DBusCallFlags.NONE, 10000, None)
+            except GLib.Error as e:
+                print(e.message, flush=True)
+        self.abiertas = []
+
+
+class Actualizador(Gtk.ApplicationWindow):
+    def __init__(self, app):
+        super().__init__(application=app, title="Actualizar StudioAV-OS", default_width=820, default_height=600, icon_name="system-software-update")
+        self.actual = self.otra = self.como = ""
+        self.elegido, self.a_mano, self.vuelta, self.grabando = None, [], 0, False
+        self.cuerpo = Gtk.Stack(vexpand=True, hexpand=True)
+        self.falta = letrero("", "suave", hexpand=True)
+        self.b_buscar = boton("Buscar el archivo…", self.buscar)
+        self.b_sigue = boton("Actualizar", self.actualizar, "fuerte")
+        self.pie = caja(False, 12, self.b_buscar, self.falta, self.b_sigue, clases=["pie"])
+        for nombre, hacer in (("inicio", self.hacer_inicio), ("grabar", self.hacer_grabar), ("lista", self.hacer_lista), ("fallo", self.hacer_fallo)):
+            v = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER)
+            v.set_child(caja(True, 18, *hacer(), clases=["pagina"]))
+            self.cuerpo.add_named(v, nombre)
+        self.set_child(caja(True, 0, self.cuerpo, self.pie))
+        self.connect("close-request", self.cerrar)
+        self.memorias = Memorias(self.mirar)
+        self.preguntar()
+
+    # --- Las páginas --------------------------------------------------------------------------
+
+    def hacer_inicio(self):
+        self.t_version = letrero("", "titulo")
+        self.d_mala = letrero("", "aviso", visible=False)
+        self.lista = caja(True, 10)
+        self.t_volver = letrero("", hexpand=True, valign=Gtk.Align.CENTER)
+        self.m_volver = caja(False, 16, self.t_volver, boton("Usar esa versión", self.volver), visible=False, margin_top=14)
+        return self.t_version, self.d_mala, self.lista, self.m_volver
+
+    def hacer_grabar(self):
+        self.t_grabar, self.d_grabar, self.barra = letrero("", "titulo"), letrero("", "suave"), Gtk.ProgressBar()
+        self.n_grabar = letrero("")
+        return self.t_grabar, self.d_grabar, self.barra, self.n_grabar
+
+    def hacer_lista(self):
+        self.t_lista, self.d_lista = letrero("", "titulo"), letrero("")
+        self.n_lista = letrero("", "suave")
+        self.b_reiniciar = boton("Reiniciar ahora", self.reiniciar, "fuerte")
+        return self.t_lista, self.d_lista, self.n_lista, caja(False, 12, self.b_reiniciar, boton("Más tarde", self.close), margin_top=10)
+
+    def hacer_fallo(self):
+        self.m_fallo = letrero("", "no")
+        self.b_otra_vez = boton("Volver a intentarlo", self.preguntar, "fuerte", halign=Gtk.Align.START)
+        return letrero("No se ha podido completar", "titulo"), caja(True, 0, self.m_fallo, clases=["caja"]), self.b_otra_vez
+
+    def mostrar(self, nombre):
+        self.cuerpo.set_visible_child_name(nombre)
+        self.pie.set_visible(nombre == "inicio")
+
+    # --- Qué hay ------------------------------------------------------------------------------
+
+    def preguntar(self):
+        lanzar([*COMO_ROOT, "--ventana", "--datos"], {}, self.sabido)
+
+    def sabido(self, lineas):
+        datos = next((l.split("\t")[1:] for l in lineas if l.startswith("datos\t")), None)
+        if not datos:
+            return self.fallar(lineas, "No se ha podido leer la versión del equipo")
+        self.actual, self.otra, self.como = datos
+        if self.como == "lista":
+            return self.terminado(self.otra)
+        self.t_version.set_label(f"Este equipo tiene la versión {self.actual}")
+        self.d_mala.set_visible(self.como == "mala")
+        self.d_mala.set_label(f"La {self.otra} no arrancó bien en este equipo, y ha vuelto la {self.actual}.")
+        self.m_volver.set_visible(self.como == "anterior")
+        self.t_volver.set_label(f"También está instalada la versión {self.otra}.")
+        self.mostrar("inicio")
+        self.mirar()
+
+    def mirar(self):
+        """Busca los archivos sin parar la ventana: un USB lento puede tardar."""
+        if self.grabando or not self.actual or self.como == "lista":
+            return
+        self.vuelta += 1
+        carpetas, a_mano, vuelta = self.memorias.carpetas(), list(self.a_mano), self.vuelta
+        for d in (GLib.UserDirectory.DIRECTORY_DOWNLOAD, GLib.UserDirectory.DIRECTORY_DESKTOP):
+            if ruta := GLib.get_user_special_dir(d):
+                carpetas.append((os.path.basename(ruta), ruta))
+
+        def trabajo():
+            sitios = {f: f"En {os.path.basename(os.path.dirname(f))}" for f in a_mano}
+            for nombre, ruta in carpetas:
+                for n in ("*", "*/*"):
+                    for f in sorted(glob.glob(f"{glob.escape(ruta)}/{n}.studioav")):
+                        sitios.setdefault(f, f"En {nombre}")
+            salida = ""
+            if sitios:
+                salida = subprocess.run([ORDEN, "--mirar", *sitios], stdout=subprocess.PIPE, text=True, errors="replace").stdout
+            hay = [l.split("\t")[1:] for l in salida.splitlines() if l.startswith("paquete\t")]
+            GLib.idle_add(self.encontrado, vuelta, [(v, f, sitios.get(f, "")) for v, f in hay])
+
+        threading.Thread(target=trabajo, daemon=True).start()
+
+    def encontrado(self, vuelta, hay):
+        if vuelta != self.vuelta or self.grabando:
+            return
+        vaciar(self.lista)
+        vistas, buenas = set(), []
+        # La más nueva primero; los que no valen, al final.
+        for version, fichero, sitio in sorted(hay, key=lambda x: numeros(x[0]), reverse=True):
+            if version and version in vistas:
+                continue
+            vistas.add(version)
+            if not version:
+                self.tarjeta(os.path.basename(fichero), f"{sitio}. No vale: está dañado, a medio copiar o no es de StudioAV-OS.", "no")
+            elif numeros(version) > numeros(self.actual):
+                buenas.append((version, fichero))
+                fallida = self.como == "mala" and version == self.otra
+                self.tarjeta(f"Versión {version}", f"{sitio}. " + ("Es la que no arrancó bien. Se puede volver a probar." if fallida else "Es más nueva que la de este equipo." if len(buenas) == 1 else "Hay otra más nueva."), "suave", len(buenas) == 1)
+            else:
+                self.tarjeta(f"Versión {version}", f"{sitio}. " + ("Es la que ya tiene este equipo." if version == self.actual else "Es anterior a la de este equipo."), "suave")
+        if not hay:
+            self.lista.append(caja(True, 6, letrero("Conecta el USB con la actualización", "fuerte-t"),
+                                   letrero("Sirve el USB de instalación de la versión nueva, o cualquier USB con el archivo .studioav.", "suave"), clases=["caja"]))
+        self.elegido = buenas[0] if buenas else None
+        self.b_sigue.set_visible(bool(buenas))
+        self.falta.set_label("Los programas siguen funcionando, pero mejor fuera de una función." if buenas else "")
+        if buenas:
+            self.b_sigue.set_label(f"Actualizar a la {buenas[0][0]}")
+            self.b_sigue.grab_focus()
+
+    def tarjeta(self, titulo, detalle, clase, elegida=False):
+        self.lista.append(caja(True, 2, letrero(titulo, "fuerte-t"), letrero(detalle, clase), clases=["opcion", *(["elegida"] if elegida else [])]))
+
+    def buscar(self):
+        filtro = Gtk.FileFilter(name="Actualizaciones de StudioAV-OS")
+        filtro.add_pattern("*.studioav")
+        filtros = Gio.ListStore()
+        filtros.append(filtro)
+        d = Gtk.FileDialog(title="Elige la actualización", filters=filtros, default_filter=filtro)
+
+        def elegido(d, r):
+            try:
+                self.abrir(d.open_finish(r).get_path())
+            except GLib.Error:
+                pass  # se ha cancelado
+
+        d.open(self, None, elegido)
+
+    def abrir(self, fichero):
+        if fichero and fichero not in self.a_mano:
+            self.a_mano.append(fichero)
+        self.mirar()
+
+    # --- Actualizar ---------------------------------------------------------------------------
+
+    def actualizar(self):
+        if not self.elegido or self.grabando:
+            return
+        version, fichero = self.elegido
+        self.grabando = True
+        self.t_grabar.set_label(f"Actualizando a la {version}")
+        self.d_grabar.set_label("Empezando…")
+        self.n_grabar.set_label("No quites el USB. Los programas siguen funcionando.")
+        self.barra.set_fraction(0)
+        self.mostrar("grabar")
+        total = [0]
+
+        def linea(l):
+            que, _, valor = l.partition("\t")
+            if que == "bytes":
+                total[0] = int(valor)
+            elif que == "paso":
+                self.d_grabar.set_label(valor + "…")
+                if valor == "Preparando el arranque":
+                    self.barra.set_fraction(0.95)
+            elif (m := re.match(r"(\d+) bytes", l)) and total[0]:
+                hecho = int(m[1]) / total[0]
+                self.barra.set_fraction(0.02 + 0.78 * hecho)
+                if hecho >= 1:
+                    self.d_grabar.set_label("Comprobando la copia…")
+
+        def acabado(lineas):
+            self.grabando = False
+            if "listo" not in lineas:
+                return self.fallar(lineas, f"La actualización se ha interrumpido. El equipo sigue con la {self.actual}.")
+            self.como = "lista"
+            self.memorias.cerrar()
+            self.terminado(version)
+
+        lanzar([*COMO_ROOT, "--ventana", fichero], {}, acabado, linea)
+
+    def volver(self):
+        d = Gtk.AlertDialog(message=f"¿Usar la versión {self.otra}?", buttons=["Cancelar", f"Usar la {self.otra}"], cancel_button=0, default_button=1,
+                            detail=f"Se usará desde el próximo reinicio. Los archivos y los ajustes no cambian, y la {self.actual} sigue instalada.")
+
+        def elegido(d, r):
+            try:
+                if d.choose_finish(r) != 1:
+                    return
+            except GLib.Error:
+                return
+            lanzar([*COMO_ROOT, "--ventana", "--volver"], {}, vuelto)
+
+        def vuelto(lineas):
+            if any(l.startswith("error\t") for l in lineas) or not lineas:
+                return self.fallar(lineas, "No se ha podido cambiar de versión")
+            self.como = "lista"
+            self.terminado(self.otra)
+
+        d.choose(self, None, elegido)
+
+    def terminado(self, version):
+        self.t_lista.set_label(f"La versión {version} está lista")
+        self.d_lista.set_label("Se usará al reiniciar. Hasta entonces, todo sigue como está.")
+        self.n_lista.set_label(f"Si no arrancara bien, el equipo vuelve solo a la {self.actual}." if numeros(version) > numeros(self.actual) else "")
+        self.mostrar("lista")
+        self.b_reiniciar.grab_focus()
+
+    def reiniciar(self):
+        # La pregunta de Plasma: cierra antes los programas y la grabación de PixelSwitch.
+        bus = Gio.bus_get_sync(Gio.BusType.SESSION)
+        bus.call("org.kde.LogoutPrompt", "/LogoutPrompt", "org.kde.LogoutPrompt", "promptReboot", None, None, Gio.DBusCallFlags.NONE, -1, None, None)
+
+    def fallar(self, lineas, si_no):
+        print("\n".join(lineas[-20:]), flush=True)
+        self.m_fallo.set_label(next((l.split("\t")[1] for l in lineas if l.startswith("error\t")), si_no))
+        self.mostrar("fallo")
+        self.b_otra_vez.grab_focus()
+
+    def cerrar(self, *_):
+        if self.grabando:
+            self.n_grabar.set_label("Todavía no se puede cerrar: espera a que termine.")
+            self.n_grabar.set_css_classes(["aviso"])
+            return True
+        self.memorias.cerrar()
+        return False
+
+
+class App(Gtk.Application):
+    def __init__(self):
+        super().__init__(application_id="com.studioavos.Actualizar", flags=Gio.ApplicationFlags.HANDLES_OPEN)
+
+    def do_activate(self):
+        if not self.get_active_window():
+            vestir()
+            Actualizador(self)
+        self.get_active_window().present()
+
+    def do_open(self, ficheros, *_):
+        self.do_activate()
+        for f in ficheros:
+            self.get_active_window().abrir(f.get_path())
+
+
+if __name__ == "__main__":
+    App().run(sys.argv)

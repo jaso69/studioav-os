@@ -9,6 +9,10 @@
 # Solo UEFI (sin BIOS antiguo) y con Secure Boot desactivado, de momento.
 set -euo pipefail
 cd "$(dirname "$0")"
+# La imagen y la ISO comparten la caché de paquetes: de una en una.
+mkdir -p mkosi.output
+exec 8> mkosi.output/.construyendo
+flock -n 8 || { echo "Ya hay otra construcción en marcha."; exit 1; }
 
 paquete=${1:-$(ls mkosi.output/studioav-os_*.studioav | sort -V | tail -1)}
 version=$(basename "$paquete" .studioav); version=${version#studioav-os_}
@@ -97,9 +101,11 @@ mmd -i "$work/efiboot.img" ::/EFI ::/EFI/BOOT
 mcopy -i "$work/efiboot.img" "$grub" ::/EFI/BOOT/BOOTX64.EFI
 
 iso=mkosi.output/studioav-os_$version.iso
+# -partition_offset: la ISO sale también como partición 1; sin eso, el escritorio no abre el USB donde se
+# graba, y es una de las formas de actualizar.
 # Primero con otro nombre: si una máquina virtual usa la ISO anterior, libvirt la hace suya y no
 # se puede escribir encima, pero sí sustituirla.
-xorriso -as mkisofs -o "$iso.nueva" -iso-level 3 -V STUDIOAV -J -joliet-long -r \
+xorriso -as mkisofs -o "$iso.nueva" -iso-level 3 -V STUDIOAV -J -joliet-long -r -partition_offset 16 \
     -append_partition 2 0xef "$work/efiboot.img" -appended_part_as_gpt \
     -e --interval:appended_partition_2:all:: -no-emul-boot \
     "$work/iso" 2> >(grep -vE "^xorriso : (UPDATE|NOTE)" >&2)

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN" "http://www.freedesktop.org/standards/PolicyKit/1.0/policyconfig.dtd">
+<policyconfig>
+  <!-- Sin contraseña para quien está delante del equipo: solo entran versiones firmadas y más nuevas, y
+       si no arrancan vuelve la anterior. -->
+  <action id="com.studioavos.actualizar">
+    <description>Actualizar StudioAV-OS</description>
+    <message>Hace falta permiso para actualizar StudioAV-OS</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>yes</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/bin/studioav-actualizar</annotate>
+  </action>
+</policyconfig>

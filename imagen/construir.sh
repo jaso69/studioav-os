@@ -12,6 +12,10 @@
 # Hay que tener copia: los equipos instalados solo aceptan actualizaciones firmadas con ella.
 set -euo pipefail
 cd "$(dirname "$0")"
+# La imagen y la ISO comparten la caché de paquetes: de una en una.
+mkdir -p mkosi.output
+exec 8> mkosi.output/.construyendo
+flock -n 8 || { echo "Ya hay otra construcción en marcha."; exit 1; }
 
 version=$(<VERSION)
 

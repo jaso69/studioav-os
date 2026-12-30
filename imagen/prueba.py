@@ -5,6 +5,7 @@
   imagen/prueba.py arrancar           arranca lo instalado y lo deja en marcha
   imagen/prueba.py ssh ORDEN          ejecuta algo dentro, como root
   imagen/prueba.py actualizar FICHERO.studioav   la instala en marcha; se usa al reiniciar
+  imagen/prueba.py usb IMAGEN         conecta un USB con esa imagen de disco; sin IMAGEN, lo quita
   imagen/prueba.py foto FICHERO.png [1]   lo que se ve en pantalla; con 1, en el segundo monitor
   imagen/prueba.py pulsar X Y         un clic en ese punto de la pantalla (de 1280×800)
   imagen/prueba.py tecla TECLAS       por ejemplo, meta_l-1 o esc
@@ -232,6 +233,15 @@ def main():
         r = r if r.returncode else ssh("studioav-actualizar /datos/nueva.studioav 2>&1 | grep -v copiados; e=${PIPESTATUS[0]}; rm /datos/nueva.studioav; exit $e")
         print(r.stdout + r.stderr, end="")
         sys.exit(r.returncode)
+    elif a[0] == "usb":
+        if a[1:]:
+            qmp("blockdev-add", **{"driver": "raw", "node-name": "memoria", "read-only": a[1].endswith(".iso"),
+                                   "file": {"driver": "file", "filename": os.path.abspath(a[1])}})
+            qmp("device_add", driver="usb-storage", id="memoria", bus="usb.0", drive="memoria", removable=True)
+        else:
+            qmp("device_del", id="memoria")
+            time.sleep(1)
+            qmp("blockdev-del", **{"node-name": "memoria"})
     elif a == ["cambios"]:
         tar = subprocess.run(["tar", "-C", AQUI + "/mkosi.extra", "--owner=0", "--group=0", "--exclude=*.jpg", "-cz", "usr"], stdout=subprocess.PIPE, check=True).stdout
         r = ssh("""mountpoint -q /usr || { mkdir -p /run/encima/{a,b} && mount -t overlay -o lowerdir=/usr,upperdir=/run/encima/a,workdir=/run/encima/b encima /usr; }

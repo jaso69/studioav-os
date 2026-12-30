@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Actualizar StudioAV-OS
+Comment=Poner una versión nueva desde un USB, o volver a la anterior
+Exec=/usr/libexec/studioav/actualizador %f
+Icon=system-software-update
+Categories=System;
+Keywords=actualización;versión;USB;
+MimeType=application/x-studioav;
