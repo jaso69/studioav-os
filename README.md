@@ -1,25 +1,33 @@
 # StudioAV-OS
 
-Distribución de Linux para auditorios y centros de control, sobre Ubuntu 26.04 LTS. **En desarrollo: todavía no hay
-imagen que descargar.**
+Vídeo, luces, sonido y videowall en un solo equipo. Una distribución de Linux para auditorios y centros de control,
+sobre Ubuntu 26.04 LTS.
 
-Web: https://studioav-os.com
+**En desarrollo: todavía no hay descarga.** Más información en [studioav-os.com](https://studioav-os.com).
 
-| Carpeta | Qué es |
+![PixelSwitch 4K, la mesa de vídeo de StudioAV-OS](web/capturas/pixelswitch.webp)
+
+## Programas
+
+| Programa | Para qué |
 |---|---|
-| `imagen/` | El sistema y su ISO de instalación ([docs/imagen.md](docs/imagen.md)) |
-| `web/` | La web del proyecto: HTML y CSS, sin compilación |
+| [PixelSwitch 4K](https://github.com/jaso69/PixelSwitch-4K) | Mesa de mezclas de vídeo |
+| [Candela](https://github.com/jaso69/candela) | Mesa de luces DMX |
+| [PatchRed](https://github.com/jaso69/dante-linux) | Matriz para redes de audio Dante |
+| [RPG-Wall](https://www.rpg-wall.eu/) | Control de videowall, con licencia propia |
 
-## Web
+En desarrollo: **Regidor**, control de sala desde una tablet.
 
-Para verla en local, abrir `web/index.html`. Para publicarla en Vercel:
+## El sistema
 
-```sh
-cd web
-npx vercel link --project studioav-os   # solo la primera vez en cada equipo
-npx vercel deploy --prod
-```
+- De solo lectura, con dos copias: si una actualización no arranca bien, vuelve la anterior.
+- Se actualiza sin internet, con un paquete firmado.
+- La configuración y los archivos de cada equipo van aparte y no se tocan al actualizar.
 
-Subir cambios a GitHub no la publica.
+Cómo se construye y se prueba la imagen: [docs/imagen.md](docs/imagen.md).
 
-La tipografía es [Archivo](https://github.com/Omnibus-Type/Archivo), con licencia OFL (`web/fuentes/LICENSE-archivo.txt`).
+## Contacto
+
+[info@studioav-os.com](mailto:info@studioav-os.com)
+
+Proyecto independiente, sin relación con Canonical ni Audinate. Ubuntu es una marca de Canonical; Dante, de Audinate.
