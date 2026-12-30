@@ -26,6 +26,11 @@ En desarrollo: **Regidor**, control de sala desde una tablet.
 
 Cómo se construye y se prueba la imagen: [docs/imagen.md](docs/imagen.md).
 
+## Licencia
+
+GPL-3.0 o posterior ([LICENSE](LICENSE)). Cada programa incluido en el sistema tiene la suya: están todas, con su código
+fuente, en [studioav-os.com/codigo](https://studioav-os.com/codigo/).
+
 ## Contacto
 
 [info@studioav-os.com](mailto:info@studioav-os.com)

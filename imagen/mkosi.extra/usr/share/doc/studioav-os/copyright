@@ -1,0 +1,9 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: StudioAV-OS
+Source: https://github.com/jaso69/studioav-os
+
+Files: *
+Copyright: 2026 jaso69
+License: GPL-3.0+
+ El texto completo está en /usr/share/common-licenses/GPL-3.
+ Es la licencia de lo propio de StudioAV-OS. Cada programa incluido tiene la suya: ver LEEME.txt.

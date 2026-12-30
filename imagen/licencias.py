@@ -137,7 +137,7 @@ def main():
     for p, (_, v, _) in NUESTROS.items():
         if (p, v) not in todo:
             sys.exit(f"{p} ya no es el {v}: pon en NUESTROS su versión y el enlace a su código")
-    rpg = next(v for f, v in todo if f == "videowall")
+    rpg = next(v for f, v in todo if f == "videowall").split("-")[0]
     resto = {k: d for k, d in sorted(todo.items()) if k[0] not in NUESTROS and k[0] != "videowall"}
     cerrados = {k: d for k, d in resto.items() if re.match(CERRADOS, k[0])}
     for (fuente, _), (_, todas) in cerrados.items():
@@ -203,7 +203,7 @@ PLANTILLA = """<!DOCTYPE html>
   <dl class="lista">
     {{PROPIOS}}
     <div><dt>RPG-Wall</dt><dd>Versión {{RPG}}. Programa propietario: se incluye sin su código y funciona en modo DEMO sin licencia.</dd></div>
-    <div><dt>StudioAV-OS</dt><dd>Cómo se construyen el sistema, el instalador y esta lista. <a href="https://github.com/jaso69/studioav-os">Código en GitHub</a></dd></div>
+    <div><dt>StudioAV-OS</dt><dd>Versión {{VERSION}}. GPL-3.0 o posterior. <a href="https://github.com/jaso69/studioav-os">Código en GitHub</a></dd></div>
   </dl>
 </section>
 
