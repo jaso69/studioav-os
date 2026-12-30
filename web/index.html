@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>StudioAV-OS · Linux para auditorios y centros de control</title>
-<meta name="description" content="Una distribución de Linux para auditorios y centros de control: mezcla de vídeo, luces, audio en red y videowall en un mismo equipo. En desarrollo.">
+<meta name="description" content="Una distribución de Linux para auditorios y centros de control: mesa de vídeo, luces, audio en red y videowall en un mismo equipo. En desarrollo.">
 <meta property="og:title" content="StudioAV-OS">
 <meta property="og:description" content="Linux para auditorios y centros de control. En desarrollo.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://studioav-os.com/">
 <link rel="canonical" href="https://studioav-os.com/">
-<meta name="theme-color" content="#a3152c">
+<meta name="theme-color" content="#0c0d0f">
 <link rel="icon" href="iconos/studioav-os.svg" type="image/svg+xml">
 <link rel="preload" href="fuentes/archivo.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="estilos.css">
@@ -18,153 +18,80 @@
 <body>
 <a class="saltar" href="#contenido">Saltar al contenido</a>
 <header class="banda">
-  <a class="marca" href="#"><img src="iconos/studioav-os.svg" alt="" width="36" height="36">StudioAV-OS</a>
+  <a class="marca" href="#"><img src="iconos/studioav-os.svg" alt="" width="30" height="30">StudioAV-OS</a>
   <nav aria-label="Principal"><a href="#programas">Programas</a><a href="#regidor">Regidor</a><a href="#sistema">Sistema</a><a href="#estado">Estado</a><a href="#contacto">Contacto</a></nav>
 </header>
 
 <main id="contenido">
-<section class="portada">
+<section class="banda portada">
+  <h1>Vídeo, luces, sonido y videowall en un solo equipo</h1>
+  <div>
+    <p>StudioAV-OS es una distribución de Linux para auditorios y centros de control. Reúne los programas de la sala en un sistema que arranca listo para trabajar.</p>
+    <p class="estado">En desarrollo. Aún no hay descarga.</p>
+  </div>
+</section>
+
+<section id="programas" class="banda programas">
+  <article class="grande">
+    <a class="cap" href="capturas/pixelswitch.webp"><img src="capturas/pixelswitch.webp" alt="PixelSwitch 4K: previo y programa, ocho entradas, buses auxiliares, transiciones y un recuadro de cámara sobre la presentación" width="1280" height="860" fetchpriority="high"></a>
+    <div class="ficha">
+      <div><h2>PixelSwitch 4K</h2><p class="que">Mesa de mezclas de vídeo</p></div>
+      <div><p>Ocho entradas, programa y previo, dos PiP con croma, rótulos y sonido que sigue a la imagen. Graba en MP4 y emite en directo.</p><p><a href="https://github.com/jaso69/PixelSwitch-4K">Código en GitHub</a></p></div>
+      <dl><div><dt>Entradas</dt><dd>Capturadora, red, NDI, vídeo y PDF</dd></div><div><dt>Salidas</dt><dd>Varios monitores y 8 auxiliares</dd></div></dl>
+    </div>
+  </article>
+  <article>
+    <a class="cap" href="capturas/candela.webp"><img src="capturas/candela.webp" alt="Candela en directo: escenas, plano del escenario con los focos encendidos, faders y cuelist" width="1600" height="1000" loading="lazy"></a>
+    <div class="ficha"><h3>Candela</h3><p class="que">Mesa de luces DMX</p><p>Escenas de un toque, cuelist con GO, efectos y cabezas móviles, con el plano del escenario en vivo.</p><dl><div><dt>Salidas</dt><dd>Art-Net, sACN y USB</dd></div><div><dt>Mandos</dt><dd>MIDI y teclado</dd></div><div><dt>Estado</dt><dd>Pendiente de probar con focos reales</dd></div></dl><p><a href="https://github.com/jaso69/candela">Código en GitHub</a></p></div>
+  </article>
+  <article>
+    <a class="cap" href="capturas/patchred.webp"><img src="capturas/patchred.webp" alt="Matriz de PatchRed con ocho canales de un stagebox conectados a la mesa de sonido" width="800" height="500" loading="lazy"></a>
+    <div class="ficha"><h3>PatchRed</h3><p class="que">Matriz para redes de audio Dante</p><p>Encuentra los equipos de la red, enseña de dónde recibe cada canal y lo cambia con un clic. Se abre en modo «Solo ver».</p><dl><div><dt>Presets</dt><dd>Guardan todas las conexiones</dd></div><div><dt>Sin ventana</dt><dd>También desde el terminal</dd></div><div><dt>Estado</dt><dd>Pendiente de probar con equipos reales</dd></div></dl><p><a href="https://github.com/jaso69/dante-linux">Código en GitHub</a></p></div>
+  </article>
+  <article>
+    <a class="cap" href="capturas/rpg-wall.webp"><img src="capturas/rpg-wall.webp" alt="Interfaz de RPG-Wall con un videowall de seis monitores y el catálogo de fuentes" width="1440" height="810" loading="lazy"></a>
+    <div class="ficha"><h3>RPG-Wall</h3><p class="que">Control de videowall</p><p>Cámaras, capturadoras, páginas web, documentos y escritorios remotos. Se colocan arrastrándolos, con la imagen real de cada pantalla.</p><dl><div><dt>Pantallas</dt><dd>Varios monitores desde un PC</dd></div><div><dt>Disposición</dt><dd>Layouts guardados, a un clic</dd></div><div><dt>Licencia</dt><dd>Propia, una por equipo</dd></div></dl><p><a href="https://www.rpg-wall.eu/">rpg-wall.eu</a></p></div>
+  </article>
+  <p class="nota">Capturas reales de los programas, con contenido de demostración.</p>
+</section>
+
+<section id="regidor" class="regidor">
   <div class="banda">
-    <h1>El sistema operativo de la cabina técnica</h1>
-    <div>
-      <p>Vídeo, luces, audio en red y videowall en un mismo equipo con Linux, para auditorios y centros de control.</p>
-      <p class="aviso">En desarrollo. Todavía no hay descarga.</p>
+    <div class="ficha">
+      <p class="estado">En desarrollo</p>
+      <h2>Regidor</h2><p class="que">Control de sala desde una tablet</p>
+      <p>Proyectores, pantallas, sonido, cámaras y luces en un solo mando, que se dibuja a medida y se abre en el navegador.</p>
+      <dl><div><dt>Alta</dt><dd>Por catálogo o con sus comandos, sin programar</dd></div><div><dt>Escenas</dt><dd>«Encender sala» lanza varios equipos y avisa si alguno falla</dd></div><div><dt>Protocolos</dt><dd>PJLink, Philips SICP, X32/M32, TCP, RS-232 y DALI por pasarela</dd></div></dl>
     </div>
-  </div>
-  <svg class="escena" viewBox="0 0 1440 600" preserveAspectRatio="xMidYMax slice" role="img" aria-label="Un auditorio visto desde el público: una ponente en el escenario, dos focos y una pantalla grande con su imagen en un recuadro">
-    <defs>
-      <linearGradient id="fondo" x2="0" y2="1"><stop stop-color="#3a0716"/><stop offset="1" stop-color="#6d0f24"/></linearGradient>
-      <linearGradient id="haz" x2="0" y2="1"><stop stop-color="#fff1e2" stop-opacity=".62"/><stop offset="1" stop-color="#ffc9b0" stop-opacity=".06"/></linearGradient>
-      <linearGradient id="tela" x2="1"><stop stop-color="#c41f3b"/><stop offset="1" stop-color="#8a1026"/></linearGradient>
-      <linearGradient id="cielo" x2="0" y2="1"><stop stop-color="#2f8fc4"/><stop offset="1" stop-color="#bfe4f2"/></linearGradient>
-    </defs>
-    <rect width="1440" height="600" fill="url(#fondo)"/>
-    <!-- pantalla -->
-    <rect x="452" y="52" width="616" height="350" rx="6" fill="#22040d"/>
-    <rect x="462" y="62" width="596" height="330" fill="url(#cielo)"/>
-    <circle cx="640" cy="170" r="42" fill="#fff4ee"/>
-    <path d="M462 310Q560 210 670 282T880 250T1058 290V392H462Z" fill="#2a7199"/>
-    <path d="M462 350Q600 280 740 338T1058 326V392H462Z" fill="#16455f"/>
-    <!-- recuadro PiP -->
-    <rect x="862" y="82" width="176" height="104" fill="#fff4ee"/><rect x="867" y="87" width="166" height="94" fill="#e8596c"/>
-    <path d="M908 181Q910 146 950 146T992 181Z" fill="#3a0716"/><circle cx="950" cy="124" r="20" fill="#f3b596"/><path d="M929 126Q926 99 950 99T971 126Q962 112 946 113Q936 114 929 126Z" fill="#3a0716"/>
-    <!-- suelo -->
-    <path d="M150 440H1290L1440 520V600H0V520Z" fill="#d9705f"/><path d="M0 520H1440V600H0Z" fill="#a83c40"/>
-    <ellipse cx="350" cy="470" rx="150" ry="22" fill="#ffd3bd"/>
-    <!-- haces -->
-    <path d="M214 48L238 48L480 474H210Z" fill="url(#haz)"/><path d="M1190 48H1216L1290 474H1010Z" fill="url(#haz)"/>
-    <!-- ponente y atril -->
-    <path d="M322 470L330 372Q332 338 354 336Q378 338 380 372L386 470Z" fill="#22040d"/><path d="M354 336Q378 338 380 372L386 470H364Z" fill="#4a0c1d"/>
-    <circle cx="354" cy="312" r="21" fill="#f3b596"/><path d="M332 316Q328 286 354 286T376 312Q366 299 350 300Q337 302 332 316Z" fill="#22040d"/>
-    <path d="M378 378H440L432 392H386Z" fill="#fff4ee"/><path d="M390 392H428L434 474H384Z" fill="#f0c4b2"/><path d="M410 392H428L434 474H412Z" fill="#cf8d7e"/>
-    <!-- truss y focos -->
-    <path d="M0 22H1440V34H0Z" fill="#22040d"/>
-    <g fill="#22040d"><path d="M206 30H246L240 62H212Z"/><path d="M1182 30H1222L1218 62H1188Z"/></g>
-    <!-- telón -->
-    <path d="M0 0H190Q178 260 60 520H0Z" fill="url(#tela)"/><path d="M50 0H84Q78 270 22 520H0V470Q44 260 50 0ZM126 0H154Q144 260 52 520H36Q116 260 126 0Z" fill="#6d0a1d"/>
-    <path d="M1440 0H1250Q1262 260 1380 520H1440Z" fill="url(#tela)"/><path d="M1390 0H1356Q1362 270 1418 520H1440V470Q1396 260 1390 0ZM1314 0H1286Q1296 260 1388 520H1404Q1324 260 1314 0Z" fill="#6d0a1d"/>
-    <!-- público -->
-    <g id="publico" fill="#22040d"></g>
-    <rect y="592" width="1440" height="8" fill="#22040d"/>
-  </svg>
-</section>
-
-<section id="programas" class="banda oscura">
-  <h2>Cuatro programas, a mano desde que se enciende</h2>
-  <p class="entrada">Existen ya por separado. StudioAV-OS los reunirá instalados y con sus permisos USB ya preparados.</p>
-  <div class="programas">
-    <article>
-      <img src="iconos/pixelswitch.svg" alt="" width="96" height="96">
-      <div><h3>PixelSwitch 4K</h3><p class="que">Mesa de mezclas de vídeo</p>
-      <p>Varias salidas HDMI o DisplayPort y capturadoras de cualquier marca. Con sonido, dos PiP, croma, rótulos, PDF, grabación y emisión en directo.</p>
-      <p class="pie">Código abierto. <a href="https://github.com/jaso69/PixelSwitch-4K">Ver en GitHub</a></p></div>
-    </article>
-    <article>
-      <img src="iconos/candela.svg" alt="" width="96" height="96">
-      <div><h3>Candela</h3><p class="que">Mesa de luces DMX</p>
-      <p>Escenas, cuelist, efectos y cabezas móviles, por Art-Net, sACN o interfaces USB. También con mandos MIDI.</p>
-      <p class="pie">Código abierto. Pendiente de probar con focos reales. <a href="https://github.com/jaso69/candela">Ver en GitHub</a></p></div>
-    </article>
-    <article>
-      <img src="iconos/patchred.svg" alt="" width="96" height="96">
-      <div><h3>PatchRed</h3><p class="que">Matriz para redes de audio Dante</p>
-      <p>Encuentra los equipos, enseña de dónde recibe cada canal y lo cambia con un clic. Se abre en «Solo ver», para no tocar nada sin querer.</p>
-      <p class="pie">Código abierto. Pendiente de probar con equipos reales. <a href="https://github.com/jaso69/dante-linux">Ver en GitHub</a></p></div>
-    </article>
-    <article>
-      <img class="rpg" src="iconos/rpg-wall.svg" alt="" width="96" height="96">
-      <div><h3>RPG-Wall</h3><p class="que">Control de videowall</p>
-      <p>Cámaras, capturadoras, páginas web, documentos y escritorios remotos, colocados en el videowall arrastrándolos.</p>
-      <p class="pie">Necesita su propia licencia. <a href="https://www.rpg-wall.eu/">Ir a rpg-wall.eu</a></p></div>
-    </article>
+    <a class="cap tablet" href="capturas/regidor.webp"><img src="capturas/regidor.webp" alt="Mando de una sala de reuniones: proyector, monitor, cámara PTZ, luz y volumen" width="1254" height="784" loading="lazy"></a>
   </div>
 </section>
 
-<section id="regidor" class="banda clara">
-  <div class="dos">
-    <div>
-      <div class="nuevo"><img src="iconos/regidor.svg" alt="" width="72" height="72"><p class="aviso">En desarrollo</p></div>
-      <h2>Regidor: la sala entera desde una tablet</h2>
-      <p>En el teatro, el regidor da la entrada a luces, sonido y vídeo. Este hace lo mismo con los equipos de la sala: proyectores, pantallas, mesas de sonido y luces.</p>
-      <ul>
-        <li><b>Sin programar.</b> Se elige el modelo en un catálogo o se añaden sus comandos, y el control queda disponible.</li>
-        <li><b>El mando se dibuja.</b> Botones, deslizadores e imágenes sobre un lienzo, y se abre en el navegador de la tablet.</li>
-        <li><b>Escenas de un toque.</b> «Encender sala» lanza varios equipos y avisa si alguno falla.</li>
-      </ul>
-      <p class="pie">Habla PJLink, Philips SICP, Behringer X32 y Midas M32, TCP, RS-232 y DALI por pasarela.</p>
-    </div>
-    <figure>
-      <div class="tablet" aria-hidden="true">
-        <div class="cab"><b>Salón de actos</b><span>Todo responde</span></div>
-        <div class="botones"><i class="on">Encender sala</i><i>Ponencia</i><i>Proyección</i><i>Apagar sala</i></div>
-        <div class="fader"><span>Luz de sala</span><em><s style="width:35%"></s></em><b>35 %</b></div>
-        <div class="fader"><span>Micro del atril</span><em><s style="width:72%"></s></em><b>72 %</b></div>
-      </div>
-      <figcaption>Ejemplo ilustrativo de un mando.</figcaption>
-    </figure>
-  </div>
-</section>
-
-<section id="sistema" class="banda roja">
-  <h2>Pensado para que el acto no se pare</h2>
-  <p class="entrada">Así será la primera versión, sobre Ubuntu 26.04 LTS.</p>
-  <dl>
-    <div><dt>Directo al trabajo</dt><dd>Arranca en los programas, sin escritorio, con una barra grande para cambiar de uno a otro.</dd></div>
-    <div><dt>Sin interrupciones</dt><dd>Ni avisos, ni salvapantallas, ni suspensión. Si un programa se cae, se vuelve a abrir.</dd></div>
-    <div><dt>Con vuelta atrás</dt><dd>Dos copias del sistema. Si una actualización no arranca bien, vuelve la anterior.</dd></div>
-    <div><dt>También sin internet</dt><dd>Se actualiza con una memoria USB y un paquete firmado. Los datos van aparte.</dd></div>
+<section id="sistema" class="banda partida">
+  <div><h2>Un sistema que no interrumpe el acto</h2><p class="suave">Así será la primera versión, sobre Ubuntu 26.04 LTS.</p></div>
+  <dl class="lista">
+    <div><dt>Arranque</dt><dd>Directo a los programas, sin escritorio, con una barra para cambiar de uno a otro.</dd></div>
+    <div><dt>Continuidad</dt><dd>Sin avisos, salvapantallas ni suspensión. Si un programa se cae, se vuelve a abrir.</dd></div>
+    <div><dt>Vuelta atrás</dt><dd>Dos copias del sistema. Si una actualización no arranca bien, vuelve la anterior.</dd></div>
+    <div><dt>Sin internet</dt><dd>Se actualiza por USB con un paquete firmado. Los datos van aparte.</dd></div>
   </dl>
 </section>
 
-<section id="estado" class="banda oscura">
-  <h2>El plan está hecho; ahora toca construirlo</h2>
-  <p class="entrada">No hay fecha de salida. Cuando haya una imagen que se instale y arranque, la descarga aparecerá aquí.</p>
+<section id="estado" class="banda partida">
+  <div><h2>Estado del proyecto</h2><p class="suave">El plan está hecho y el siguiente paso es la imagen base. No hay fecha de salida; la descarga aparecerá aquí.</p></div>
   <ol>
-    <li class="sig"><b>Base</b>Imagen e instalador propios <span>Siguiente paso</span></li>
-    <li><b>Programas</b>Los cuatro, con sus permisos</li>
-    <li><b>Sesión</b>Barra, monitores y salidas</li>
-    <li><b>Ajustes</b>Red, sonido, copias y apagado</li>
-    <li><b>Actualización</b>Firmada y con vuelta atrás</li>
+    <li class="sig"><b>Base</b><span>Imagen e instalador</span><em>Siguiente</em></li>
+    <li><b>Programas</b><span>Los cuatro, con sus permisos USB</span></li>
+    <li><b>Sesión</b><span>Barra, monitores y salidas</span></li>
+    <li><b>Ajustes</b><span>Red, hora, sonido, copias y apagado</span></li>
+    <li><b>Actualización</b><span>Firmada y con vuelta atrás</span></li>
   </ol>
 </section>
 </main>
 
 <footer id="contacto" class="banda">
-  <p><b>StudioAV-OS</b></p>
-  <p>Contacto: <a href="mailto:info@studioav-os.com">info@studioav-os.com</a></p>
-  <p>Proyecto independiente, sin relación con Canonical ni con Audinate. Ubuntu es una marca de Canonical; Dante, de Audinate. Las demás marcas son de sus dueños.</p>
+  <p class="correo"><a href="mailto:info@studioav-os.com">info@studioav-os.com</a></p>
+  <p>Proyecto independiente, sin relación con Canonical, Audinate ni Vizrt. Ubuntu es una marca de Canonical; Dante, de Audinate; NDI®, de Vizrt NDI AB. Las demás marcas son de sus dueños. Mapa de la captura de RPG-Wall: © colaboradores de OpenStreetMap.</p>
 </footer>
-<script>
-{
-  // Dos filas de cabezas; el desorden sale de una cuenta fija para que no cambie al recargar.
-  let s = '';
-  for (const [y, r, paso] of [[548, 21, 74], [580, 27, 92]])
-    for (let i = 0, x = r; x < 1470; i++, x += paso) {
-      const dy = (i * 7 % 5) * 3, cy = y + dy;
-      s += `<circle cx="${x}" cy="${cy}" r="${r}"/><path d="M${x - r * 1.7} 600Q${x - r * 1.5} ${cy + r * .8} ${x} ${cy + r * .8}T${x + r * 1.7} 600Z"/>`;
-    }
-  document.getElementById('publico').innerHTML = s;
-}
-</script>
 </body>
 </html>
