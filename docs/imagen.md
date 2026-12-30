@@ -12,6 +12,7 @@ imagen/construir.sh          # el paquete firmado: mkosi.output/studioav-os_VERS
 imagen/construir-iso.sh      # la ISO que lo instala: mkosi.output/studioav-os_VERSIÓN.iso
 imagen/prueba.py instalar    # la instala en una máquina virtual sin ventana, pulsando las teclas
 imagen/prueba.py arrancar    # arranca lo instalado; después, prueba.py ssh ORDEN
+imagen/prueba.py programa "candela --demo" foto.png   # abre un programa y le hace una foto
 imagen/probar.sh --instalar  # lo mismo a mano, en una ventana
 ```
 
@@ -63,6 +64,25 @@ Se escribe en el hueco libre y se comprueba antes de añadir su arranque. La ver
 **La clave** que firma está en `~/.config/StudioAV-OS/actualizaciones.pem`, fuera del repositorio. **Hay que tener
 copia en otro sitio**: sin ella, los equipos instalados no aceptan más actualizaciones.
 
+## Los programas
+
+La lista está en `imagen/programas`, con la versión exacta de cada uno. `construir.sh` copia los `.deb` de la carpeta
+`dist/` de cada proyecto; si falta uno, no hay imagen. RPG-Wall no es de código abierto y necesita su licencia en cada
+equipo: sin ella funciona en modo DEMO.
+
+| Programa | Qué necesita del sistema |
+|---|---|
+| PixelSwitch 4K | Códecs de GStreamer, Vulkan, `avahi-daemon` para NDI, Stream Deck (`72-studioav-usb.rules`) |
+| Candela | Interfaces DMX por USB (grupo `dialout`), MIDI (grupo `audio`) |
+| PatchRed | Solo la red |
+| RPG-Wall | Chromium para las páginas web y Remmina para los escritorios remotos |
+
+Todos corren con la cuenta `operador`, sin contraseña ni permisos de administrador. Lo suyo queda en su carpeta, en la
+partición de datos, y las actualizaciones no lo tocan.
+
+**Chromium** sale del repositorio de Linux Mint, porque en Ubuntu es un *snap*. `mkosi.sandbox/` limita ese
+repositorio a ese paquete. Huella de su clave: `302F 0738 F465 C153 5761 F965 A661 6109 451B BBF2`.
+
 ## Gráficas
 
 Intel y AMD con Mesa. NVIDIA con el driver 620 de módulos abiertos: Turing (2018) y posteriores. El driver de NVIDIA
@@ -70,7 +90,10 @@ solo se carga si hay una NVIDIA (`71-studioav-nvidia.rules`).
 
 ## Sin incluir
 
-El driver de las capturadoras Datapath: su licencia no deja entregarlo a terceros sin permiso por escrito.
+- **Datapath:** la licencia de su driver no deja entregarlo a terceros sin permiso por escrito.
+- **NDI:** su librería es propietaria. PixelSwitch la encuentra si se deja el SDK extraído en `/home/operador/ndi`.
+- **DeckLink:** el driver y la librería de Blackmagic. El sistema es de solo lectura, así que no se pueden instalar
+  después: habría que incluirlos en la imagen, y antes mirar su licencia.
 
 ## Estado
 
@@ -83,4 +106,15 @@ Fase 1 (la base), probada en máquina virtual el 30 de diciembre de 2026 con las
   anterior, en 78 s.
 - Corte de corriente a media actualización: arranca la de siempre.
 
-**Sin probar:** un equipo real, gráficas de verdad (NVIDIA incluida), actualizar con la ISO y la IP fija del instalador.
+Fase 2 (los programas), probada en máquina virtual el mismo día con la 0.2.0:
+
+- Los cuatro abren en `labwc` con la cuenta `operador`. PixelSwitch graba un MP4 correcto y Chromium abre páginas.
+- `operador` escribe en una interfaz USB con chip FTDI, simulada, como las de DMX.
+- Actualización de la 0.1.0.1 a la 0.2.0, conservando lo del equipo y añadiendo las cuentas de sistema nuevas.
+- Con una interfaz FTDI conectada al arrancar, el registro dice que falta `usbserial.ko`: es el initrd, que no lo lleva.
+  El sistema lo carga bien un segundo después.
+- RPG-Wall no descodifica H.264 en la máquina virtual: es un fallo suyo ya conocido cuando no hay ninguna gráfica
+  reconocida.
+
+**Sin probar:** un equipo real, gráficas de verdad (NVIDIA incluida), Stream Deck, MIDI, capturadoras,
+sonido, actualizar con la ISO y la IP fija del instalador.

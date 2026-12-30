@@ -1,0 +1,3 @@
+# Los programas corren con la cuenta operador, que puede no ser quien está sentado al equipo: el
+# permiso va a la cuenta, no a la sesión. Las interfaces DMX (ttyUSB) ya son del grupo dialout.
+SUBSYSTEM=="hidraw", KERNEL=="hidraw*", ATTRS{idVendor}=="0fd9", MODE="0660", GROUP="operador"

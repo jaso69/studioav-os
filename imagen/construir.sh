@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Construye StudioAV-OS, una sola imagen para cualquier equipo: Ubuntu 26.04 con gráficas Intel,
-# AMD y NVIDIA.
+# AMD y NVIDIA, y los programas de la lista imagen/programas.
 #
 #   imagen/construir.sh                 la versión de imagen/VERSION
 #   REVISION=1 imagen/construir.sh      la misma versión con el sistema al día: 0.1.0.1
@@ -14,6 +14,16 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 version=$(<VERSION)
+
+# Los programas, de la lista «programas»: la versión escrita ahí y ninguna otra.
+origen=$(realpath "${PROGRAMAS:-../..}")
+rm -rf mkosi.packages && mkdir mkosi.packages
+while read -r paquete ver carpeta; do
+    [[ -n $paquete && $paquete != \#* ]] || continue
+    deb=$origen/$carpeta/${paquete}_${ver}_amd64.deb
+    [[ -f $deb ]] || { echo "Falta $deb"; exit 1; }
+    cp "$deb" mkosi.packages/
+done < programas
 
 # mkosi sin root deja todos los archivos de la imagen a nombre de root (también /home/operador
 # y los grupos como shadow). Con un espacio de usuarios con el rango de /etc/subuid, se

@@ -6,12 +6,13 @@
   imagen/prueba.py ssh ORDEN          ejecuta algo dentro, como root
   imagen/prueba.py actualizar FICHERO.studioav   la instala en marcha; se usa al reiniciar
   imagen/prueba.py foto FICHERO.png   lo que se ve en pantalla
+  imagen/prueba.py programa ORDEN FICHERO.png   abre un programa como operador y le hace una foto
   imagen/prueba.py cortar             corta la corriente, sin apagar bien
   imagen/prueba.py apagar             apaga bien
 
 Deja el disco y las fotos del instalador en mkosi.output/prueba/. Para verlo en una ventana, probar.sh.
 """
-import glob, json, os, re, shutil, socket, subprocess, sys, time
+import base64, glob, json, os, re, shutil, socket, subprocess, sys, time
 
 from PIL import Image, ImageChops
 
@@ -53,10 +54,12 @@ def lanzar(iso=None, extra=()):
         sys.exit("Ya hay una máquina de prueba en marcha: imagen/prueba.py cortar")
     usb = ["-drive", f"if=none,id=usb,format=raw,readonly=on,file={iso}",
            "-device", "usb-storage,bus=usb.0,drive=usb,bootindex=1"] if iso else []
-    subprocess.run(["qemu-system-x86_64", "-enable-kvm", "-machine", "q35", "-cpu", "host", "-smp", "2", "-m", "3G",
+    subprocess.run(["qemu-system-x86_64", "-enable-kvm", "-machine", "q35", "-cpu", "host", "-smp", "2", "-m", "4G",
                     "-drive", f"if=pflash,format=raw,readonly=on,file={OVMF}OVMF_CODE.fd",
                     "-drive", f"if=pflash,format=raw,file={VARS}",
                     "-device", "qemu-xhci,id=usb", *usb,
+                    # Un chip FTDI, como el de las interfaces DMX por USB. Lo que reciba queda en dmx.bin.
+                    "-chardev", f"file,id=dmx,path={P}/dmx.bin", "-device", "usb-serial,bus=usb.0,chardev=dmx",
                     "-drive", f"file={DISCO},format=qcow2,if=none,id=disco,cache=writeback",
                     "-device", "virtio-blk-pci,drive=disco,bootindex=2",
                     "-vga", "none", "-device", "virtio-vga", "-display", "none",
@@ -116,6 +119,22 @@ def ssh(orden, espera=60, entrada=None):
         time.sleep(1)
 
 
+def programa(orden, f, espera=9):
+    """Lo abre en labwc, con la cuenta operador y una sesión de verdad en la consola 7."""
+    unidad = "prueba-programa"
+    r = ssh(f"""systemctl stop {unidad} 2>/dev/null; systemctl reset-failed {unidad} 2>/dev/null; chvt 7
+systemd-run --quiet --unit={unidad} -p User=operador -p PAMName=login -p TTYPath=/dev/tty7 -p StandardInput=tty \\
+  -p StandardOutput=journal -p StandardError=journal -p UtmpIdentifier=tty7 -p WorkingDirectory=/home/operador \\
+  -E XDG_SESSION_TYPE=wayland -E XDG_SEAT=seat0 -E XDG_VTNR=7 -E WLR_RENDERER_ALLOW_SOFTWARE=1 labwc -s '{orden}'
+sleep {espera}
+echo "procesos: $(ps -u operador -o comm= | sort -u | tr '\\n' ' ')"
+su operador -c 'XDG_RUNTIME_DIR=/run/user/1000 WAYLAND_DISPLAY=wayland-0 grim -' > /run/foto.png
+journalctl -u {unidad} -b --no-pager -o cat --since -{espera + 3}s | grep -iE 'error|fail|panic|warn|no se' | head -12""")
+    print(r.stdout + r.stderr, end="")
+    with open(f, "wb") as h:
+        h.write(base64.b64decode(ssh("base64 /run/foto.png").stdout))
+
+
 def instalar(iso):
     shutil.rmtree(P, ignore_errors=True)
     os.makedirs(P)
@@ -163,6 +182,8 @@ def main():
         r = r if r.returncode else ssh("studioav-actualizar /datos/nueva.studioav 2>&1 | grep -v copiados; e=${PIPESTATUS[0]}; rm /datos/nueva.studioav; exit $e")
         print(r.stdout + r.stderr, end="")
         sys.exit(r.returncode)
+    elif a[0] == "programa" and a[2:]:
+        programa(a[1], a[2])
     elif a[0] == "foto" and a[1:]:
         foto(a[1])
     elif a[0] == "cortar":

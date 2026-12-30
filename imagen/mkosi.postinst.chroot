@@ -18,11 +18,11 @@ echo "StudioAV-OS $IMAGE_VERSION" > /etc/issue.net
 depmod -a "$(ls /usr/lib/modules | grep '^[0-9]' | sort -V | tail -1)"
 
 # La cuenta con la que correrán los programas. Sin contraseña: no se entra con ella, se entra
-# por SSH o en la consola con root.
+# por SSH o en la consola con root. dialout: las interfaces DMX por USB; audio: también MIDI.
 id operador >/dev/null 2>&1 || useradd --create-home --shell /bin/bash \
     --groups video,render,audio,input,dialout operador
 passwd --lock operador
 
 systemctl set-default multi-user.target
 systemctl enable systemd-networkd.service systemd-resolved.service systemd-timesyncd.service \
-    ssh.service studioav-inicio.service studioav-comprobar.service
+    ssh.service avahi-daemon.service studioav-inicio.service studioav-comprobar.service
