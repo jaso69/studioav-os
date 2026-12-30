@@ -1,0 +1,11 @@
+#!/bin/bash
+# Arranca como sistema normal desde la memoria: el kernel ejecuta /init, que es systemd (sin
+# /etc/initrd-release, para que no intente pasar a otro disco).
+set -euo pipefail
+ln -sf /usr/lib/systemd/systemd /init
+sed -i 's/^XKBLAYOUT=.*/XKBLAYOUT="es"/' /etc/default/keyboard
+# Letra grande en la consola, para leer el instalador desde lejos.
+sed -i '/^FONT=/d' /etc/vconsole.conf 2>/dev/null || true
+echo "FONT=Lat15-TerminusBold32x16" >> /etc/vconsole.conf
+# El GRUB de la ISO (mkosi.build.chroot) va aparte, no dentro del instalador.
+mv /studioav-grub.efi "$OUTPUTDIR/"

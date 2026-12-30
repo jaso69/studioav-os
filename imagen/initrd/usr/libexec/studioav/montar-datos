@@ -1,0 +1,53 @@
+#!/bin/bash
+# En el initrd, con el sistema (solo lectura) ya en /sysroot: monta la partición de datos y pone
+# encima lo que es de este equipo. Así una actualización cambia el sistema entero y no toca nada
+# de aquí.
+#   /etc                     el de la versión, con los cambios del equipo por encima (overlay)
+#   /var /home /root /opt    enteros en la partición de datos
+r=/sysroot d=/sysroot/datos dev=/dev/disk/by-partlabel/studioav-datos
+aviso() { echo "<3>studioav: $*" > /dev/kmsg; echo "$*"; }
+
+for _ in $(seq 100); do [[ -e $dev ]] && break; sleep 0.2; done
+e2fsck -p "$dev"
+(( $? < 4 )) || e2fsck -y "$dev"
+if ! mount -t ext4 -o noatime "$dev" $d; then
+    # Mejor un equipo sin su configuración que uno que no arranca.
+    aviso "no se puede montar la partición de datos: arranca sin la configuración del equipo"
+    mount -t tmpfs -o mode=755 datos $d || exit 1
+fi
+
+version=$(sed -n 's/^IMAGE_VERSION="\?\([^"]*\)"\?$/\1/p' $r/usr/lib/os-release)
+antes=$(cat $d/version 2>/dev/null)
+
+mkdir -p $d/etc/capa $d/etc/trabajo
+# Cuentas de sistema que trae una versión nueva: si el equipo tiene su propia copia (por la
+# contraseña de root), se añaden.
+for f in passwd group shadow gshadow; do
+    [[ -f $d/etc/capa/$f ]] || continue
+    awk -F: 'NR == FNR { ya[$1] = 1; next } !($1 in ya)' $d/etc/capa/$f $r/etc/$f >> $d/etc/capa/$f
+done
+# Lo que se genera a partir del sistema se rehace con cada versión (también al volver a la
+# anterior): sin su marca, systemd lo vuelve a crear en este arranque.
+if [[ $antes != "$version" ]]; then
+    rm -f $d/etc/capa/ld.so.cache $d/etc/capa/.updated $d/var/.updated
+fi
+# Identidad propia de cada equipo, desde el primer arranque.
+[[ -s $d/etc/capa/machine-id ]] || tr -d - < /proc/sys/kernel/random/uuid > $d/etc/capa/machine-id
+mount -t overlay -o "lowerdir=$r/etc,upperdir=$d/etc/capa,workdir=$d/etc/trabajo" etc $r/etc || aviso "no se puede montar /etc"
+
+for c in var home root opt; do
+    mkdir -p $d/$c
+    if [[ -z $antes ]]; then
+        cp -a $r/$c/. $d/$c/
+    elif [[ $antes != "$version" ]]; then
+        # Lo que la versión nueva añade, sin pisar nada; la lista de paquetes, la suya.
+        [[ $c == var ]] && rm -rf $d/var/lib/dpkg
+        cp -a --update=none $r/$c/. $d/$c/
+    fi
+    mount --bind $d/$c $r/$c || aviso "no se puede montar /$c"
+done
+if [[ $antes != "$version" ]]; then
+    sync -f $d
+    echo "$version" > $d/version.tmp && mv $d/version.tmp $d/version
+fi
+exit 0

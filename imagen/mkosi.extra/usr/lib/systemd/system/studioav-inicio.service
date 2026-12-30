@@ -1,0 +1,21 @@
+# Lo que se ve al arrancar. De momento, una pantalla con la versión y la red; en la fase 3 la
+# sustituye la sesión con los programas.
+[Unit]
+Description=Pantalla de StudioAV-OS
+After=plymouth-quit.service systemd-user-sessions.service
+Conflicts=getty@tty1.service
+ConditionKernelCommandLine=!studioav.consola1
+
+[Service]
+ExecStart=/usr/libexec/studioav/inicio
+DynamicUser=yes
+StandardInput=tty
+StandardOutput=tty
+TTYPath=/dev/tty1
+TTYReset=yes
+TTYVHangup=yes
+Restart=always
+RestartSec=1
+
+[Install]
+WantedBy=multi-user.target

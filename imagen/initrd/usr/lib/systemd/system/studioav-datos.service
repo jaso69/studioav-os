@@ -1,0 +1,12 @@
+[Unit]
+Description=Datos de este equipo
+DefaultDependencies=no
+Requires=sysroot.mount
+After=sysroot.mount systemd-udevd.service
+Before=initrd-root-fs.target
+ConditionPathExists=/etc/initrd-release
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/libexec/studioav/montar-datos

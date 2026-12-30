@@ -1,0 +1,12 @@
+// Fondo casi negro (#0c0d0f) y, en el centro, el logo con el nombre. La imagen lleva el mismo
+// fondo: no se nota donde acaba. Sale de imagen/logo.html (hacer-logo.sh).
+Window.SetBackgroundTopColor(0.0475, 0.0515, 0.0592);
+Window.SetBackgroundBottomColor(0.0475, 0.0515, 0.0592);
+
+logo = Image("studioav.png");
+ancho = Window.GetWidth() * 0.36;
+alto = logo.GetHeight() * ancho / logo.GetWidth();
+logo = logo.Scale(ancho, alto);
+sprite = Sprite(logo);
+sprite.SetX(Window.GetX() + (Window.GetWidth() - ancho) / 2);
+sprite.SetY(Window.GetY() + (Window.GetHeight() - alto) / 2);

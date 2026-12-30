@@ -1,0 +1,67 @@
+#!/bin/bash
+# Actualiza StudioAV-OS con un archivo .studioav, sin internet. El sistema nuevo se escribe al
+# lado del que está en marcha y se usa al reiniciar; si no arranca bien, vuelve el de ahora. La
+# configuración y los vídeos no se tocan.
+#
+#   studioav-actualizar ARCHIVO.studioav
+#   studioav-actualizar --estado
+#   studioav-actualizar --volver          usar la versión anterior desde el próximo arranque
+set -uo pipefail
+. /usr/libexec/studioav/sistema.sh
+fin() { echo "$1" >&2; exit 1; }
+[[ $(id -u) == 0 ]] || fin "Hay que ejecutarlo como root."
+
+actual=$(sed -n 's/^IMAGE_VERSION="\?\([^"]*\)"\?$/\1/p' /usr/lib/os-release)
+parte=$(readlink -f "$(findmnt -no SOURCE /)")
+disco=/dev/$(lsblk -dno PKNAME "$parte")
+ranura=$(cat "/sys/class/block/${parte##*/}/partition" 2>/dev/null)
+[[ $ranura == 2 || $ranura == 3 ]] || fin "Este equipo no tiene las particiones de StudioAV-OS."
+otra=$(( 5 - ranura ))
+en_otra=$(etiqueta "$(particion "$disco" $otra)"); en_otra=${en_otra#studioav_}
+[[ $en_otra == _empty ]] && en_otra=""
+efi=/efi/EFI/Linux
+ls /efi >/dev/null   # se monta al usarla
+mountpoint -q /efi || fin "No se puede abrir la partición de arranque."
+de_otra=$(ls $efi/studioav_"${en_otra:-ninguna}"{,+*}.efi 2>/dev/null | head -1)
+
+case ${1:-} in
+--estado)
+    echo "En marcha:  $actual$(confirmada /efi "$actual" || echo " (sin confirmar todavía)")"
+    echo "La otra:    ${en_otra:-ninguna}${en_otra:+$([[ $de_otra == *+0* ]] && echo " (no arrancó bien)")}"
+    exit 0 ;;
+--volver)
+    [[ -n $de_otra ]] || fin "No hay otra versión instalada."
+    # Sin contador: la elección es de una persona.
+    mv "$de_otra" "$efi/studioav_$en_otra.efi" 2>/dev/null
+    bootctl set-default "studioav_$en_otra.efi" || fin "No se pudo cambiar la versión de arranque."
+    echo "Al reiniciar se usará la $en_otra."
+    exit 0 ;;
+""|-*) sed -n '2,8s/^# \?//p' "$0"; exit 1 ;;
+esac
+
+exec 9>/run/studioav-actualizar.lock
+flock -n 9 || fin "Ya hay una actualización en marcha."
+archivo=$1
+[[ -r $archivo ]] || fin "No se puede leer $archivo."
+abrir_paquete "$archivo" || fin "El archivo no es una actualización de StudioAV-OS, está dañado o no está firmado."
+[[ $VERSION != "$actual" ]] || fin "La $VERSION ya es la que está en marcha."
+mas_nueva "$VERSION" "$actual" || fin "La $VERSION es anterior a la $actual. Para volver a la anterior: studioav-actualizar --volver"
+confirmada /efi "$actual" || fin "La versión en marcha se acaba de instalar y aún no está confirmada. Prueba en unos minutos."
+
+echo "Actualizando de la $actual a la $VERSION. El equipo sigue funcionando."
+# Copia de la configuración de los programas, por si hubiera que mirar cómo estaba.
+mkdir -p /datos/copias
+tar -czf "/datos/copias/configuracion-$actual.tar.gz" -C /home/operador .config 2>/dev/null
+ls -t /datos/copias/configuracion-*.tar.gz | tail -n +4 | xargs -r rm -f
+
+# Primero se quita el arranque de la versión que se va a pisar: si se corta la luz a medias,
+# solo queda la de ahora.
+for f in $efi/studioav_*.efi $efi/*.tmp; do
+    [[ -e $f && $f != "$efi/studioav_$actual.efi" ]] && rm -f "$f"
+done
+sync -f $efi
+escribir_raiz "$archivo" "$disco" $otra || fin "No se pudo escribir la versión nueva. El equipo sigue con la $actual."
+escribir_efi "$archivo" /efi +3 || fin "No se pudo preparar el arranque. El equipo sigue con la $actual."
+olvidar_eleccion
+echo
+echo "Lista la $VERSION: se usará al reiniciar (systemctl reboot)."

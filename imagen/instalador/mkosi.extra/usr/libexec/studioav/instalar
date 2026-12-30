@@ -1,0 +1,305 @@
+#!/bin/bash
+# Instala StudioAV-OS (studioav-os.studioav del USB o DVD) en el disco que se elija y deja
+# configuradas la red y la contraseña de root. Antes de nada enseña si el hardware sirve, y se puede
+# apagar ahí sin haber tocado el disco. Primero pregunta todo; después graba sin parar.
+# Si el disco ya tiene StudioAV-OS, puede actualizarlo sin tocar nada de lo suyo.
+set -uo pipefail
+. /usr/libexec/studioav/sistema.sh
+. /usr/libexec/studioav/hardware.sh
+# Letra grande, para leerla desde lejos.
+setfont -C /dev/tty1 Lat15-TerminusBold32x16 2>/dev/null
+
+LABEL=STUDIOAV
+# Tamaño y modelo de un disco: «32G» o «500G, Samsung SSD 870».
+describir() { local m; m=$(lsblk -dno MODEL "$1" | xargs); echo "$(lsblk -dno SIZE "$1" | xargs)${m:+, $m}"; }
+title() { clear; printf '\n   \e[1;96mStudioAV-OS\e[0m — instalación\n\n'; }
+otra_vez() { echo; read -rp "   $1. Pulsa Intro para volver a empezar " _; exit 1; }
+
+# Una dirección IPv4 válida, con o sin /máscara.
+ipv4() {
+    local ip=${1%/*} o
+    [[ $ip =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]] || return 1
+    IFS=. read -ra o <<<"$ip"
+    for x in "${o[@]}"; do (( 10#$x <= 255 )) || return 1; done
+    if [[ $1 == */* ]]; then
+        local m=${1#*/}
+        [[ $m =~ ^[0-9]+$ ]] && (( m >= 1 && m <= 32 )) || return 1
+    fi
+}
+
+# --- El medio de instalación ------------------------------------------------------------------
+title
+echo "   Buscando el medio de instalación..."
+for _ in $(seq 30); do [[ -e /dev/disk/by-label/$LABEL ]] && break; sleep 1; done
+medio=$(readlink -f /dev/disk/by-label/$LABEL 2>/dev/null)
+[[ -n $medio ]] || otra_vez "No encuentro el USB o DVD de instalación"
+mkdir -p /run/medio
+mountpoint -q /run/medio || mount -o ro "$medio" /run/medio || otra_vez "No se puede leer el medio"
+paquete=/run/medio/studioav-os.studioav
+abrir_paquete "$paquete" || otra_vez "El medio de instalación está dañado"
+version=$VERSION
+
+# --- El equipo --------------------------------------------------------------------------------
+# Antes de borrar nada: con una gráfica que no sirve, la instalación no valdría para nada.
+echo "   Mirando qué lleva este equipo..."
+montar_sistema "$paquete" /run/revisar
+informe=/run/hardware.txt
+revisar_hardware /run/revisar > $informe
+umount /run/revisar 2>/dev/null
+title
+echo "   Este equipo, para StudioAV-OS $version (todavía no se ha tocado ningún disco):"
+echo
+cat $informe
+echo
+if (( GRAFICAS_BIEN == 0 )); then
+    printf '   \e[1;31mNinguna gráfica compatible: los programas no funcionarán en este equipo.\e[0m\n'
+    echo "   Escribe A para apagar, o INSTALAR para seguir de todas formas."
+    seguir=INSTALAR
+elif (( GRAFICAS_MAL > 0 )); then
+    printf '   \e[1;33mLos monitores conectados a la gráfica no compatible no funcionarán.\e[0m\n'
+    echo "   Escribe S para seguir con la instalación, o A para apagar."
+    seguir=S
+else
+    echo "   Intro para seguir con la instalación, o A para apagar."
+    seguir=""
+fi
+while :; do
+    read -rp "   > " n || exit 1
+    [[ ${n^^} == "$seguir" ]] && break
+    if [[ ${n^^} == A ]]; then
+        umount /run/medio 2>/dev/null
+        systemctl poweroff 2>/dev/null   # sin bus: avisa y lo hace igual
+        sleep infinity
+    fi
+done
+
+# --- 1. Disco ---------------------------------------------------------------------------------
+# El disco del propio medio no se ofrece.
+medio_disco=$(lsblk -no PKNAME "$medio" 2>/dev/null | head -1)
+[[ -n $medio_disco ]] || medio_disco=$(basename "$medio")
+mapfile -t discos < <(lsblk -dnpo NAME,TYPE | awk '$2=="disk"{print $1}' | grep -v "/$medio_disco\$" | grep -vE "/dev/(zram|loop|ram)")
+title
+echo "   Versión: $version"
+echo
+(( ${#discos[@]} > 0 )) || otra_vez "No hay ningún disco donde instalar"
+echo "   Discos de este equipo:"
+echo
+i=1
+for d in "${discos[@]}"; do
+    printf '     %d)  %-14s %8s   %s\n' $i "$d" "$(lsblk -dno SIZE "$d")" "$(lsblk -dno MODEL "$d" | xargs)"
+    ((i++))
+done
+echo
+read -rp "   Número del disco donde instalar StudioAV-OS: " n
+[[ $n =~ ^[0-9]+$ ]] && (( n >= 1 && n <= ${#discos[@]} )) || exit 1
+disco=${discos[n-1]}
+
+terminar() {
+    echo "   Retira el USB o DVD y pulsa Intro para reiniciar."
+    read -r _
+    systemctl reboot 2>/dev/null   # sin bus: avisa y lo hace igual
+    sleep infinity
+}
+
+# --- Actualizar -------------------------------------------------------------------------------
+if [[ $(etiqueta "$(particion "$disco" 4)") == studioav-datos ]]; then
+    v2=$(etiqueta "$(particion "$disco" 2)"); v2=${v2#studioav_}
+    v3=$(etiqueta "$(particion "$disco" 3)"); v3=${v3#studioav_}
+    mkdir -p /run/efi
+    mountpoint -q /run/efi || mount "$(particion "$disco" 1)" /run/efi || otra_vez "No se puede abrir la partición de arranque"
+    # La nueva va en su propia ranura (repararla), en la vacía, sobre una que no ha llegado a
+    # arrancar bien o sobre la más antigua: nunca sobre la única que funciona.
+    if [[ $v2 == "$version" ]]; then ranura=2 queda=$v3
+    elif [[ $v3 == "$version" ]]; then ranura=3 queda=$v2
+    elif [[ $v2 == _empty ]]; then ranura=2 queda=$v3
+    elif [[ $v3 == _empty ]]; then ranura=3 queda=$v2
+    elif ! confirmada /run/efi "$v2"; then ranura=2 queda=$v3
+    elif ! confirmada /run/efi "$v3"; then ranura=3 queda=$v2
+    elif mas_nueva "$v2" "$v3"; then ranura=3 queda=$v2
+    else ranura=2 queda=$v3; fi
+    [[ $queda == _empty ]] && queda=""
+    title
+    echo "   Este disco ya tiene StudioAV-OS ${queda:-$version}."
+    echo
+    echo "     1)  Poner la $version y conservar todo (configuración, licencias, vídeos, red)"
+    echo "     2)  Instalar de cero: se borra todo"
+    echo
+    read -rp "   Número: " n
+    if [[ $n == 1 ]]; then
+        [[ -z $queda ]] || ! confirmada /run/efi "$queda" || mas_nueva "$version" "$queda" || otra_vez "El equipo tiene una versión más nueva, la $queda"
+        title
+        echo "   Actualizando $disco a la $version..."
+        echo
+        for f in /run/efi/EFI/Linux/*; do
+            [[ -n $queda && ( $f == "/run/efi/EFI/Linux/studioav_$queda.efi" || $f == "/run/efi/EFI/Linux/studioav_$queda+"*.efi ) ]] || rm -f "$f"
+        done
+        escribir_raiz "$paquete" "$disco" $ranura || otra_vez "Error al grabar el disco"
+        # Con tres intentos si hay otra versión a la que volver.
+        escribir_efi "$paquete" /run/efi "${queda:++3}" || otra_vez "Error al preparar el arranque"
+        olvidar_eleccion
+        umount /run/efi
+        title
+        echo "   StudioAV-OS está actualizado a la $version, con todo lo que tenía."
+        echo
+        terminar
+    fi
+    umount /run/efi
+    [[ $n == 2 ]] || exit 1
+fi
+
+# Con dos discos de StudioAV-OS, el arranque podría coger las particiones del otro.
+for d in "${discos[@]}"; do
+    [[ $d != "$disco" ]] && lsblk -lno PARTLABEL "$d" | grep -qx studioav-datos &&
+        otra_vez "El disco $d ya tiene StudioAV-OS: quítalo del equipo antes de instalar en otro"
+done
+tamano=$(blockdev --getsize64 "$disco")
+(( tamano >= 24 * 1000000000 )) || otra_vez "El disco es demasiado pequeño: hacen falta 24 GB o más"
+
+# --- 2. Red -----------------------------------------------------------------------------------
+# Tarjetas por cable del propio equipo (sin wifi ni interfaces virtuales).
+tarjetas=()
+for t in /sys/class/net/*; do
+    [[ -e $t/device && ! -e $t/wireless ]] || continue
+    ip link set "$(basename "$t")" up 2>/dev/null
+    tarjetas+=("$(basename "$t")")
+done
+sleep 3   # que dé tiempo a ver qué tarjetas tienen cable
+red="DHCP en todas las tarjetas"
+tarjeta="" mac="" direccion="" puerta="" dns=""
+title
+if (( ${#tarjetas[@]} == 0 )); then
+    echo "   No se ha encontrado ninguna tarjeta de red: quedará por DHCP."
+    echo
+    read -rp "   Pulsa Intro para seguir " _
+else
+    echo "   Red por cable:"
+    echo
+    i=1
+    for t in "${tarjetas[@]}"; do
+        estado="sin cable"
+        [[ $(cat /sys/class/net/$t/carrier 2>/dev/null) == 1 ]] && estado="con cable"
+        printf '     %d)  %-12s %s   %s\n' $i "$t" "$(cat /sys/class/net/$t/address)" "$estado"
+        ((i++))
+    done
+    echo
+    echo "   Intro sin escribir nada: todas por DHCP."
+    if (( ${#tarjetas[@]} == 1 )); then
+        read -rp "   Para poner una IP fija, escribe 1: " n
+    else
+        read -rp "   Número de la tarjeta con IP fija: " n
+    fi
+    if [[ -n $n ]]; then
+        [[ $n =~ ^[0-9]+$ ]] && (( n >= 1 && n <= ${#tarjetas[@]} )) || exit 1
+        tarjeta=${tarjetas[n-1]}
+        mac=$(cat /sys/class/net/$tarjeta/address)
+        echo
+        while :; do
+            read -rp "   Dirección IP (por ejemplo 192.168.10.20/24): " direccion
+            ipv4 "$direccion" && break
+            echo "   No es una dirección válida."
+        done
+        [[ $direccion == */* ]] || direccion+=/24
+        while :; do
+            read -rp "   Puerta de enlace (Intro: ninguna): " puerta
+            [[ -z $puerta ]] || ipv4 "$puerta" && break
+            echo "   No es una dirección válida."
+        done
+        while :; do
+            read -rp "   Servidor DNS (Intro: ninguno): " dns
+            [[ -z $dns ]] || ipv4 "$dns" && break
+            echo "   No es una dirección válida."
+        done
+        red="$tarjeta: $direccion"
+        [[ -n $puerta ]] && red+=", puerta $puerta"
+        [[ -n $dns ]] && red+=", DNS $dns"
+        (( ${#tarjetas[@]} > 1 )) && red+=" (las demás por DHCP)"
+    fi
+fi
+
+# --- 3. Contraseña ----------------------------------------------------------------------------
+title
+echo "   Contraseña de root, también para entrar por SSH."
+echo "   Intro sin escribir nada: sin contraseña y con SSH apagado."
+echo
+while :; do
+    read -rsp "   Contraseña: " clave; echo
+    [[ -z $clave ]] && break
+    if (( ${#clave} < 8 )); then echo "   Tiene que tener 8 caracteres o más."; echo; continue; fi
+    read -rsp "   Repítela: " clave2; echo
+    [[ $clave == "$clave2" ]] && break
+    echo "   No coinciden."; echo
+done
+if [[ -n $clave ]]; then acceso="root con contraseña, SSH encendido"; else acceso="sin contraseña de root, SSH apagado"; fi
+
+# --- Resumen ----------------------------------------------------------------------------------
+title
+printf '   Disco:   \e[1;33m%s\e[0m (%s)\n' "$disco" "$(describir "$disco")"
+printf '   Red:     %s\n' "$red"
+printf '   Acceso:  %s\n\n' "$acceso"
+printf '   Se va a \e[1;33mBORRAR TODO\e[0m el disco %s.\n\n' "$disco"
+read -rp "   Escribe SI para continuar: " ok
+[[ $ok == SI || $ok == si ]] || exit 1
+
+# --- Grabar -----------------------------------------------------------------------------------
+title
+echo "   Instalando en $disco..."
+echo
+repartir_disco "$disco" || otra_vez "No se puede preparar el disco"
+escribir_raiz "$paquete" "$disco" 2 || otra_vez "Error al grabar el disco"
+mkdir -p /run/efi
+mount "$(particion "$disco" 1)" /run/efi || otra_vez "No se puede abrir la partición de arranque"
+mkdir -p /run/efi/EFI/{BOOT,systemd,Linux} /run/efi/loader
+cp /usr/lib/systemd/boot/efi/systemd-bootx64.efi /run/efi/EFI/BOOT/BOOTX64.EFI &&
+    cp /usr/lib/systemd/boot/efi/systemd-bootx64.efi /run/efi/EFI/systemd/ &&
+    echo "timeout 0" > /run/efi/loader/loader.conf &&
+    escribir_efi "$paquete" /run/efi "" || otra_vez "Error al preparar el arranque"
+olvidar_eleccion
+umount /run/efi
+
+# --- Configurar el sistema instalado ----------------------------------------------------------
+echo
+echo "   Configurando..."
+# El sistema es de solo lectura: lo de este equipo va en su partición de datos, por encima de
+# /etc, como lo montará él al arrancar (montar-datos).
+s=/run/sistema
+mkdir -p $s /run/datos
+mount -t erofs -o ro "$(particion "$disco" 2)" $s && mount "$(particion "$disco" 4)" /run/datos &&
+    mkdir -p /run/datos/etc/capa /run/datos/etc/trabajo &&
+    mount -t overlay -o lowerdir=$s/etc,upperdir=/run/datos/etc/capa,workdir=/run/datos/etc/trabajo etc $s/etc ||
+    otra_vez "No se puede abrir el sistema instalado"
+
+if [[ -n $tarjeta ]]; then
+    # Va por delante de la de DHCP (80-cable.network) y se reconoce por la MAC, que no cambia.
+    {
+        echo "# IP fija, puesta al instalar."
+        echo "[Match]"
+        echo "MACAddress=$mac"
+        echo
+        echo "[Network]"
+        echo "Address=$direccion"
+        [[ -n $puerta ]] && echo "Gateway=$puerta"
+        [[ -n $dns ]] && echo "DNS=$dns"
+        echo "LinkLocalAddressing=no"
+    } > $s/etc/systemd/network/10-studioav.network
+fi
+
+if [[ -n $clave ]]; then
+    printf 'root:%s\n' "$clave" | chroot $s chpasswd || otra_vez "No se puede poner la contraseña"
+    mkdir -p $s/etc/ssh/sshd_config.d
+    printf '# Puesto al instalar: root entra por SSH con su contraseña.\nPermitRootLogin yes\n' \
+        > $s/etc/ssh/sshd_config.d/10-studioav.conf
+    chroot $s systemctl enable ssh.service >/dev/null 2>&1
+else
+    chroot $s passwd -l root >/dev/null 2>&1
+    chroot $s systemctl disable ssh.service ssh.socket >/dev/null 2>&1
+fi
+unset clave clave2
+sync
+umount $s/etc /run/datos $s
+
+title
+echo "   StudioAV-OS está instalado."
+echo
+printf '   Red:     %s\n' "$red"
+printf '   Acceso:  %s\n\n' "$acceso"
+terminar

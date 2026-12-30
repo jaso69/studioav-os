@@ -1,0 +1,8 @@
+# Red por cable con DHCP en todas las tarjetas.
+[Match]
+Type=ether
+Kind=!*
+
+[Network]
+DHCP=yes
+LinkLocalAddressing=yes

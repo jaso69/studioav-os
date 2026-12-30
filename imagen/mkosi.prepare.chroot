@@ -1,0 +1,6 @@
+#!/bin/bash
+# Después de instalar los paquetes y antes de que mkosi pase depmod por cada kernel:
+# linux-modules-nvidia-* trae una carpeta vacía /usr/lib/modules/kernel/nvidia-…, que mkosi
+# tomaría por un kernel («depmod: Bad version passed kernel»).
+set -euo pipefail
+find /usr/lib/modules/kernel -depth -type d -empty -delete 2>/dev/null || true

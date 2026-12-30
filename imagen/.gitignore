@@ -1,0 +1,9 @@
+mkosi.output/
+mkosi.cache/
+mkosi.pkgcache/
+mkosi.tools/
+mkosi.tools.manifest
+mkosi.rootpw
+mkosi.local.conf
+mkosi.packages/
+terceros/

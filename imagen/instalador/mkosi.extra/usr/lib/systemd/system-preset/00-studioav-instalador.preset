@@ -1,0 +1,4 @@
+# En la consola 1 va el instalador, no un login.
+enable studioav-instalar.service
+disable getty@.service
+disable serial-getty@.service

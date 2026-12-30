@@ -7,6 +7,7 @@ Web: https://studioav-os.com
 
 | Carpeta | Qué es |
 |---|---|
+| `imagen/` | El sistema y su ISO de instalación ([docs/imagen.md](docs/imagen.md)) |
 | `web/` | La web del proyecto: HTML y CSS, sin compilación |
 
 ## Web

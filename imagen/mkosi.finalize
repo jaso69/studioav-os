@@ -1,0 +1,25 @@
+#!/bin/sh
+# La imagen de arranque también en el initrd, para que salga desde el principio y no tras unos
+# segundos en negro: un initrd pequeño con el tema y su configuración, que mkosi pone detrás
+# del suyo (el perfil «plymouth» de InitrdProfiles trae plymouth, pero con su tema).
+set -eu
+
+# El sistema es de solo lectura: hacen falta ya las carpetas donde se monta algo.
+mkdir -p "$BUILDROOT/datos" "$BUILDROOT/efi" "$BUILDROOT/var/log/journal"
+# Las claves SSH las crea cada equipo (sshd-keygen.service, de Ubuntu), no la imagen.
+rm -f "$BUILDROOT"/etc/ssh/ssh_host_*
+
+tmp=$(mktemp -d)
+# mktemp crea la carpeta con permisos 700, y la raíz de este cpio pasa a ser la del initrd:
+# sin esto, ningún servicio con usuario propio (systemd-networkd) podía entrar en «/».
+chmod 755 "$tmp"
+mkdir -p "$tmp/usr/share/plymouth/themes" "$tmp/etc/plymouth"
+cp -a "$BUILDROOT/usr/share/plymouth/themes/studioav" "$tmp/usr/share/plymouth/themes/"
+cp -a "$BUILDROOT/etc/plymouth/plymouthd.conf" "$tmp/etc/plymouth/"
+mkdir -p "$ARTIFACTDIR/io.mkosi.initrd"
+# Los datos del equipo se montan desde el initrd (initrd/usr/libexec/studioav/montar-datos).
+cp -a --no-preserve=ownership "$SRCDIR/initrd/." "$tmp/"
+mkdir -p "$tmp/usr/lib/systemd/system/initrd-root-fs.target.requires"
+ln -s ../studioav-datos.service "$tmp/usr/lib/systemd/system/initrd-root-fs.target.requires/"
+(cd "$tmp" && find . -mindepth 1 | LC_ALL=C sort | cpio --quiet -o -H newc -R 0:0) > "$ARTIFACTDIR/io.mkosi.initrd/zz-studioav-arranque.cpio"
+rm -rf "$tmp"

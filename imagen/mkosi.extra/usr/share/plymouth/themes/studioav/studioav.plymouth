@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=StudioAV-OS
+Description=Pantalla de arranque de StudioAV-OS
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/studioav
+ScriptFile=/usr/share/plymouth/themes/studioav/studioav.script

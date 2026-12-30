@@ -1,0 +1,14 @@
+#!/bin/bash
+# El GRUB de la ISO, con el paquete de Ubuntu: así es el mismo se construya donde se construya.
+# Busca la ISO por su etiqueta y sigue con su /arranque/grub.cfg (construir-iso.sh).
+set -euo pipefail
+cat > /tmp/inicio.cfg <<'EOF'
+search.fs_label STUDIOAV root
+set prefix=($root)/arranque
+normal
+EOF
+# mkosi no da aquí la carpeta de salida: la mueve mkosi.postinst.chroot.
+mkdir -p "$DESTDIR"
+grub-mkimage -O x86_64-efi -o "$DESTDIR/studioav-grub.efi" -c /tmp/inicio.cfg -p /arranque \
+    part_gpt part_msdos iso9660 fat search search_fs_file search_label normal configfile linux boot \
+    echo test sleep ls cat all_video efi_gop video_bochs video_cirrus reboot halt
