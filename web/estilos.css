@@ -47,6 +47,10 @@ dt{color:var(--suave)}.ficha dl{margin-top:24px}
 ol{padding:0;list-style:none}
 li{display:grid;grid-template-columns:9em 1fr auto;gap:4px 16px;padding:16px 0;border-top:1px solid var(--linea)}
 li b{font-weight:500}li span{color:var(--suave)}li em{font-style:normal;color:var(--suave)}li.sig em{color:var(--acento);font-weight:500}
+.lista a,.tabla a{overflow-wrap:anywhere}
+.tabla table{width:100%;border-collapse:collapse;font-size:15px;line-height:1.45}
+.tabla th,.tabla td{text-align:left;vertical-align:top;font-weight:400;padding:9px 16px 9px 0;border-top:1px solid var(--linea);overflow-wrap:anywhere}
+.tabla thead th{color:var(--suave);border-top:0}.tabla td{color:var(--suave)}.tabla th:first-child{width:36%}.tabla th:nth-child(2){width:30%}
 footer{border-top:1px solid var(--linea);padding-block:44px;display:grid;grid-template-columns:1fr 1.5fr;gap:20px 72px;font-size:15px;color:var(--suave)}
 .correo{font-size:20px;color:var(--texto)}
 

@@ -136,6 +136,19 @@ solo se carga si hay una NVIDIA (`71-studioav-nvidia.rules`).
 - **DeckLink:** el driver y la librería de Blackmagic. El sistema es de solo lectura, así que no se pueden instalar
   después: habría que incluirlos en la imagen, y antes mirar su licencia.
 
+## Licencias y código fuente
+
+Quien recibe la ISO tiene derecho al código de las versiones exactas que lleva. Con cada versión que se publique, después
+de construir la imagen y la ISO:
+
+```sh
+imagen/licencias.py --comprobar
+```
+
+Rehace `web/codigo/index.html` a partir de los avisos de la propia imagen y comprueba los enlaces. Al cambiar la versión de
+un programa nuestro hay que poner allí el enlace a su código. Los avisos quedan en la imagen, en `/usr/share/doc`, junto
+con los de las bibliotecas de nuestros programas; la ISO y el sistema llevan una nota con la dirección de la página.
+
 ## Estado
 
 Fase 1 (la base), probada en máquina virtual el 30 de diciembre de 2026 con las versiones 0.1.0 y 0.1.0.1:

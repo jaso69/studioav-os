@@ -55,6 +55,7 @@ trap 'rm -rf "$work"' EXIT
 mkdir -p "$work/iso/arranque"
 ln "$paquete" "$work/iso/studioav-os.studioav"
 echo "$version" > "$work/iso/VERSION"
+cp mkosi.extra/usr/share/doc/studioav-os/LEEME.txt "$work/iso/LICENCIAS.txt"
 
 # El kernel, el initrd y el microcódigo, sueltos para GRUB. Hay UEFI que se reinician al cargar la
 # UKI entera, de casi 200 MB (HP ZBook 15 G3).

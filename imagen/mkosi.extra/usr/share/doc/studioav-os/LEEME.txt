@@ -1,0 +1,12 @@
+StudioAV-OS: licencias y código fuente
+======================================
+
+StudioAV-OS reúne programas de muchos autores, cada uno con su licencia. El aviso de cada paquete
+está en /usr/share/doc/PAQUETE/copyright, y el texto de las licencias más comunes, en
+/usr/share/common-licenses.
+
+La lista completa y el código fuente de las versiones exactas que lleva este sistema:
+
+    https://studioav-os.com/codigo/
+
+Si algún enlace falla, escribe a info@studioav-os.com y te lo enviamos.
