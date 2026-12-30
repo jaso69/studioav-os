@@ -25,4 +25,4 @@ passwd --lock operador
 
 systemctl set-default multi-user.target
 systemctl enable systemd-networkd.service systemd-resolved.service systemd-timesyncd.service \
-    ssh.service avahi-daemon.service studioav-inicio.service studioav-comprobar.service
+    ssh.service avahi-daemon.service studioav-sesion.service studioav-comprobar.service

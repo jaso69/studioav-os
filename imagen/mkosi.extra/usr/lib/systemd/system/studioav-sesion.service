@@ -1,0 +1,32 @@
+# Lo que se ve al encender: labwc con la pantalla de inicio y la barra, con la cuenta operador.
+[Unit]
+Description=Sesión de StudioAV-OS
+After=plymouth-quit.service systemd-user-sessions.service systemd-logind.service dbus.socket
+Conflicts=getty@tty1.service studioav-inicio.service
+ConditionKernelCommandLine=!studioav.consola1
+# Si la gráfica no deja abrir la sesión, la pantalla de texto con la versión y la red.
+StartLimitIntervalSec=60
+StartLimitBurst=5
+OnFailure=studioav-inicio.service
+
+[Service]
+User=operador
+PAMName=login
+TTYPath=/dev/tty1
+TTYReset=yes
+TTYVHangup=yes
+StandardInput=tty
+StandardOutput=journal
+StandardError=journal
+UtmpIdentifier=tty1
+UtmpMode=user
+WorkingDirectory=/home/operador
+Environment=XDG_SESSION_TYPE=wayland XDG_SEAT=seat0 XDG_VTNR=1
+ExecStart=/usr/libexec/studioav/sesion
+# Cierra bien una grabación en curso si se para la sesión. Al apagar el equipo, lo hace la barra.
+ExecStop=-+/usr/bin/pixelswitch apagar
+Restart=always
+RestartSec=1
+
+[Install]
+WantedBy=multi-user.target

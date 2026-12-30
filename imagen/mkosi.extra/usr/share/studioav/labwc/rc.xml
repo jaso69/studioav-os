@@ -1,0 +1,38 @@
+<?xml version="1.0"?>
+<!-- Las ventanas de los programas, siempre maximizadas en el monitor del operador (@OPERADOR@ lo
+     pone la barra). Sin los atajos ni los gestos de un escritorio: solo queda el botón de cerrar. -->
+<labwc_config>
+  <core><decoration>server</decoration><gap>0</gap></core>
+  <theme>
+    <titlebar><layout>:close</layout><showTitle>yes</showTitle></titlebar>
+    <cornerRadius>0</cornerRadius>
+    <font><name>Noto Sans</name><size>11</size></font>
+  </theme>
+  <keyboard>
+    <keybind key="W-1"><action name="Execute" command="studioav-ir pixelswitch"/></keybind>
+    <keybind key="W-2"><action name="Execute" command="studioav-ir candela"/></keybind>
+    <keybind key="W-3"><action name="Execute" command="studioav-ir patchred"/></keybind>
+    <keybind key="W-4"><action name="Execute" command="studioav-ir rpg-wall"/></keybind>
+    <keybind key="W-0"><action name="Execute" command="studioav-ir inicio"/></keybind>
+    <keybind key="A-F4"><action name="Close"/></keybind>
+  </keyboard>
+  <mouse>
+    <context name="Client">
+      <mousebind button="Left" action="Press"><action name="Focus"/><action name="Raise"/></mousebind>
+      <mousebind button="Right" action="Press"><action name="Focus"/><action name="Raise"/></mousebind>
+    </context>
+    <context name="Close">
+      <mousebind button="Left" action="Click"><action name="Close"/></mousebind>
+    </context>
+  </mouse>
+  <!-- Una pantalla táctil maneja su monitor, no el conjunto de todos. -->
+  <touch mapToOutput="@OPERADOR@"/>
+  <windowRules>
+    <windowRule identifier="pixelswitch" title="PixelSwitch 4K"><action name="MoveToOutput" output="@OPERADOR@"/><action name="Maximize"/></windowRule>
+    <windowRule identifier="candela"><action name="MoveToOutput" output="@OPERADOR@"/><action name="Maximize"/></windowRule>
+    <windowRule identifier="patchred"><action name="MoveToOutput" output="@OPERADOR@"/><action name="Maximize"/></windowRule>
+    <windowRule identifier="wallui"><action name="MoveToOutput" output="@OPERADOR@"/><action name="Maximize"/></windowRule>
+    <windowRule title="wallc · arrastra*"><action name="MoveToOutput" output="@OPERADOR@"/><action name="Maximize"/></windowRule>
+    <windowRule identifier="xdg-desktop-portal-gtk"><action name="MoveToOutput" output="@OPERADOR@"/></windowRule>
+  </windowRules>
+</labwc_config>

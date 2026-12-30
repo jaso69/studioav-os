@@ -13,6 +13,7 @@ imagen/construir-iso.sh      # la ISO que lo instala: mkosi.output/studioav-os_V
 imagen/prueba.py instalar    # la instala en una máquina virtual sin ventana, pulsando las teclas
 imagen/prueba.py arrancar    # arranca lo instalado; después, prueba.py ssh ORDEN
 imagen/prueba.py programa "candela --demo" foto.png   # abre un programa y le hace una foto
+imagen/prueba.py cambios     # lleva mkosi.extra/usr a la máquina en marcha, sin construir otra imagen
 imagen/probar.sh --instalar  # lo mismo a mano, en una ventana
 ```
 
@@ -83,6 +84,27 @@ partición de datos, y las actualizaciones no lo tocan.
 **Chromium** sale del repositorio de Linux Mint, porque en Ubuntu es un *snap*. `mkosi.sandbox/` limita ese
 repositorio a ese paquete. Huella de su clave: `302F 0738 F465 C153 5761 F965 A661 6109 451B BBF2`.
 
+## La sesión
+
+Al encender sale la pantalla de inicio, con los cuatro programas, y una barra para cambiar de uno a otro. Las dos están
+solo en el monitor del operador; los demás se quedan en negro hasta que un programa los usa.
+
+| Pieza | Qué hace |
+|---|---|
+| `studioav-sesion.service` | Abre `labwc` en la consola 1 con la cuenta `operador`. Si no puede, sale `studioav-inicio`, una pantalla de texto con la red |
+| `studioav-barra.service` (del usuario) | La pantalla de inicio, la barra y el apagado: `usr/libexec/studioav/barra` |
+| `studioav-programa@NOMBRE.service` (del usuario) | Cada programa. Si se cae, se abre otra vez; tras cinco caídas en un minuto, se deja y se avisa |
+| `usr/share/studioav/labwc/` | Las ventanas: maximizadas, en el monitor del operador y sin gestos de escritorio |
+
+- **Monitores.** El del operador se cambia con «Usar otro monitor», en la pantalla de inicio, con los programas cerrados.
+  RPG-Wall usa los que no son del operador ni salida de PixelSwitch; si no queda ninguno, abre en una ventana.
+- **Lo que está en el aire no depende de la ventana.** El motor de PixelSwitch y el videowall siguen si se cierra o se cae
+  su interfaz. Se apagan desde la pantalla de inicio.
+- **Teclado.** Super+1 a Super+4, los programas; Super+0, Inicio; Alt+F4, cerrar.
+- **Sin suspensión, salvapantallas ni avisos.** El botón del equipo solo apaga si se mantiene pulsado.
+- **Por SSH,** como `operador`: `studioav-ir candela`. Con `studioav.consola1` en la línea del kernel, no se abre la
+  sesión.
+
 ## Gráficas
 
 Intel y AMD con Mesa. NVIDIA con el driver 620 de módulos abiertos: Turing (2018) y posteriores. El driver de NVIDIA
@@ -115,6 +137,19 @@ Fase 2 (los programas), probada en máquina virtual el mismo día con la 0.2.0:
   El sistema lo carga bien un segundo después.
 - RPG-Wall no descodifica H.264 en la máquina virtual: es un fallo suyo ya conocido cuando no hay ninguna gráfica
   reconocida.
+
+Fase 3 (la sesión), probada en máquina virtual el mismo día con la 0.3.0, con uno y dos monitores:
+
+- Arranque hasta la pantalla de inicio en unos 7 s. Ocho reinicios seguidos de la sesión, ocho veces en menos de un
+  segundo.
+- Los cuatro programas, el cambio de uno a otro con ratón y teclado, y los diálogos de abrir archivo.
+- PixelSwitch y RPG-Wall, cada uno a pantalla completa en el segundo monitor con el operador en el primero. En RPG-Wall,
+  con la distribución escrita a mano: no reconoce la gráfica de la máquina virtual.
+- Caídas de Candela, de la interfaz de PixelSwitch y de `labwc`: vuelve todo solo. Si se cae la interfaz de PixelSwitch,
+  su motor no se corta; si se cae `labwc`, sí, y la grabación en curso se pierde.
+- Apagar con una grabación en marcha: el vídeo queda completo. Lo cierra la barra antes de que se apague el equipo.
+- Sin gráfica utilizable, la pantalla de texto.
+- Actualización de la 0.2.0 a la 0.3.0, conservando lo del equipo.
 
 **Sin probar:** un equipo real, gráficas de verdad (NVIDIA incluida), Stream Deck, MIDI, capturadoras,
 sonido, actualizar con la ISO y la IP fija del instalador.

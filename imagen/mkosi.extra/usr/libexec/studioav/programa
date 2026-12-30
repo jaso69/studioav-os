@@ -1,0 +1,21 @@
+#!/bin/bash
+# Abre uno de los programas (studioav-programa@.service). «muro» es el videowall en sí, aparte
+# de su interfaz para que siga en marcha aunque esta se cierre o se caiga.
+set -eu
+# Los monitores que quedan para el videowall, que apunta la barra al abrir RPG-Wall.
+mapfile -t libres < <(cat "$XDG_RUNTIME_DIR/studioav/libres" 2>/dev/null)
+case $1 in
+    pixelswitch | candela | patchred) exec "$1" ;;
+    muro) exec wallc --backend screens --no-operator "${libres[@]/#/--only=}" ;;
+    rpg-wall)
+        # Con un solo monitor, el videowall en una ventana.
+        (( ${#libres[@]} )) || exec wallc --backend window
+        systemctl --user reset-failed studioav-programa@muro.service 2>/dev/null || true
+        systemctl --user start studioav-programa@muro.service
+        for _ in {1..50}; do
+            (exec 3<>/dev/tcp/127.0.0.1/7820) 2>/dev/null && break
+            sleep 0.2
+        done
+        exec wallui 127.0.0.1:7820 ;;
+    *) echo "No hay ningún programa «$1»" >&2; exit 1 ;;
+esac

@@ -1,5 +1,5 @@
 #!/bin/bash
-# La pantalla de la consola 1 mientras no hay sesión: qué versión es y cómo llegar al equipo.
+# La pantalla de la consola 1 si la sesión no puede abrirse: qué versión es y cómo llegar al equipo.
 version=$(sed -n 's/^IMAGE_VERSION="\?\([^"]*\)"\?$/\1/p' /usr/lib/os-release)
 antes=-
 while :; do
@@ -7,6 +7,7 @@ while :; do
     if [[ $red != "$antes" ]]; then
         printf '\e[2J\e[H\n   \e[1mStudioAV-OS\e[0m %s\n\n' "$version"
         printf '%s\n\n' "${red:-   Sin red}"
+        printf '   No se ha podido abrir la sesión gráfica.\n'
         printf '   Mantenimiento: Ctrl+Alt+F2\n'
         antes=$red
     fi

@@ -1,0 +1,7 @@
+systemctl --user import-environment WAYLAND_DISPLAY DISPLAY LABWC_PID XDG_CURRENT_DESKTOP XDG_SESSION_TYPE XCURSOR_THEME XCURSOR_SIZE
+dbus-update-activation-environment WAYLAND_DISPLAY DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_TYPE XCURSOR_THEME XCURSOR_SIZE
+# Los de la sesión anterior, si se cayó, ya no sirven: se abren solos cuando hacen falta.
+systemctl --user stop xdg-desktop-portal-gtk.service xdg-desktop-portal.service
+systemctl --user restart studioav-barra.service
+# Tras una caída de labwc, el videowall sigue vivo pero sin ventanas: se abre otra vez.
+systemctl --user --no-block try-restart 'studioav-programa@*.service'

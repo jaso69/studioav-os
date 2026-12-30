@@ -1,8 +1,8 @@
 #!/bin/bash
 # Tras una actualización: la versión nueva se da por buena si el sistema termina de arrancar y la
-# pantalla de inicio aguanta 15 segundos sin caerse. Si no, se reinicia; al tercer intento
+# sesión aguanta 15 segundos sin caerse. Si no, se reinicia; al tercer intento
 # fallido, systemd-boot vuelve a la versión anterior. En la fase 5 mirará los programas.
-s=studioav-inicio.service
+s=studioav-sesion.service
 caidas() { systemctl show -P NRestarts $s; }
 bien() { systemctl -q is-active $s systemd-networkd.service && mountpoint -q /datos && mountpoint -q /etc; }
 while (( SECONDS < 90 )); do

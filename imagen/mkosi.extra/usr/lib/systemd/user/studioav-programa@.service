@@ -1,0 +1,12 @@
+[Unit]
+Description=%i
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+ExecStart=/usr/libexec/studioav/programa %i
+# Si se cae, se abre otra vez; si se cierra, no.
+Restart=on-failure
+RestartSec=2
+# Solo la interfaz: el motor de PixelSwitch sigue en el aire si esta se cierra o se cae.
+KillMode=process

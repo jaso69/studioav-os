@@ -1,0 +1,12 @@
+#!/bin/sh
+# Arranca labwc. Su configuración se copia porque la barra escribe en ella el monitor del operador.
+set -eu
+dir=$XDG_RUNTIME_DIR/studioav
+# El resto se queda: si la sesión se cae, los programas vuelven a abrirse como estaban.
+rm -rf "$dir/labwc"
+mkdir -p "$dir"
+cp -r /usr/share/studioav/labwc "$dir/labwc"
+# Sin gráfica reconocida se dibuja con el procesador, en vez de no arrancar.
+export WLR_RENDERER_ALLOW_SOFTWARE=1
+export XDG_CURRENT_DESKTOP=labwc:wlroots XCURSOR_THEME=Adwaita XCURSOR_SIZE=24
+exec labwc -C "$dir/labwc"

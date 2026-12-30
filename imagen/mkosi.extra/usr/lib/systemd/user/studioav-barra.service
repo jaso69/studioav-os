@@ -1,0 +1,12 @@
+[Unit]
+Description=Pantalla de inicio y barra de StudioAV-OS
+# Nunca se da por vencida: sin ella no se maneja el equipo.
+StartLimitIntervalSec=0
+
+[Service]
+ExecStart=/usr/libexec/studioav/barra
+# Dibujada con el procesador: la gráfica, para el vídeo. Sin portales: al empezar la sesión aún no
+# contestan, y GTK se queda esperándolos con la pantalla en negro.
+Environment=GSK_RENDERER=cairo GTK_A11Y=none GDK_DEBUG=no-portals
+Restart=always
+RestartSec=1
