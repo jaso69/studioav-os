@@ -1,0 +1,5 @@
+#!/bin/sh
+# En un monitor 4K, todo al doble.
+wlr-randr | awk '/^[^ ]/ { m = $1 } /current/ { split($1, t, "x"); if (t[2] >= 1800) print m }' |
+    while read -r m; do wlr-randr --output "$m" --scale 2; done
+exec /usr/libexec/studioav/ventana

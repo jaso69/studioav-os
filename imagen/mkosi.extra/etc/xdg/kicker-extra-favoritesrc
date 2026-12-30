@@ -1,0 +1,4 @@
+# Lo que sale en el menú al abrirlo.
+[General]
+IgnoreDefaults=true
+Prepend=pixelswitch.desktop;candela.desktop;patchred.desktop;videowall.desktop;org.kde.dolphin.desktop;chromium-browser.desktop;systemsettings.desktop;org.kde.spectacle.desktop

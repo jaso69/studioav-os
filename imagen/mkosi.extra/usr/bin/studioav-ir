@@ -1,8 +1,0 @@
-#!/bin/sh
-# Pide algo a la barra de la sesión, desde un atajo o por SSH con la cuenta operador:
-#   studioav-ir pixelswitch|candela|patchred|rpg-wall|inicio
-case ${1:-} in
-    inicio) exec gapplication action com.studioavos.Sesion inicio ;;
-    pixelswitch|candela|patchred|rpg-wall) exec gapplication action com.studioavos.Sesion abrir "'$1'" ;;
-    *) echo "studioav-ir pixelswitch|candela|patchred|rpg-wall|inicio" >&2; exit 1 ;;
-esac

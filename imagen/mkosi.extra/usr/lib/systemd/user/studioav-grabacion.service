@@ -1,0 +1,11 @@
+[Unit]
+Description=Cerrar la grabación de PixelSwitch antes de apagar
+ConditionUser=operador
+
+[Service]
+ExecStart=/usr/libexec/studioav/grabacion
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=default.target

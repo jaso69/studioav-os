@@ -1,0 +1,6 @@
+// Quien está delante del equipo cambia la red, la hora y el nombre, y abre un USB, sin contraseña.
+polkit.addRule(function (action, subject) {
+    if (subject.user == "operador" && subject.local && subject.active &&
+        /^org\.freedesktop\.(NetworkManager|timedate1|hostname1|udisks2)\./.test(action.id))
+        return polkit.Result.YES;
+});

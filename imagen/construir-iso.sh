@@ -72,14 +72,19 @@ insmod all_video
 set gfxpayload=keep
 set default=0
 set timeout=5
-menuentry "Comprobar el equipo e instalar o actualizar StudioAV-OS $version" {
+menuentry "Instalar o actualizar StudioAV-OS $version" {
     echo "Cargando el instalador..."
     linux /arranque/linux $cmdline
     initrd $initrd
 }
-menuentry "Si falla: lo mismo, con los mensajes a la vista" {
+menuentry "Si la pantalla se queda en negro: en modo texto" {
+    echo "Cargando el instalador..."
+    linux /arranque/linux $cmdline systemd.mask=studioav-instalar.service systemd.wants=studioav-instalar-texto.service
+    initrd $initrd
+}
+menuentry "Si falla: en modo texto y con los mensajes a la vista" {
     echo "Cargando el instalador, con los mensajes a la vista..."
-    linux /arranque/linux console=tty1 earlycon=efifb ignore_loglevel systemd.show_status=true fbcon=font:TER16x32
+    linux /arranque/linux console=tty1 earlycon=efifb ignore_loglevel systemd.show_status=true fbcon=font:TER16x32 systemd.mask=studioav-instalar.service systemd.wants=studioav-instalar-texto.service
     initrd $initrd
 }
 EOF

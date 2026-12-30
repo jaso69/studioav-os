@@ -1,0 +1,52 @@
+#!/usr/bin/python3
+"""Al apagar o reiniciar, desde el menú o por SSH, PixelSwitch cierra antes la grabación en curso.
+
+systemd mata a la vez el escritorio y el motor de vídeo, y sin esto el fichero quedaría cortado. Se
+le pide a logind una pausa, que se suelta en cuanto PixelSwitch termina (InhibitDelayMaxSec).
+
+Desde el menú, Plasma empieza por pedir a cada ventana que se cierre, y PixelSwitch preguntaría qué
+hacer con la mesa. Ya se ha dicho «Apagar ahora»: se cierra aquí, sin otra pregunta.
+"""
+import os, subprocess
+
+from gi.repository import Gio, GLib
+
+logind = Gio.DBusProxy.new_for_bus_sync(
+    Gio.BusType.SYSTEM, Gio.DBusProxyFlags.DO_NOT_LOAD_PROPERTIES, None, "org.freedesktop.login1",
+    "/org/freedesktop/login1", "org.freedesktop.login1.Manager", None)
+pausa = None
+
+
+def pedir():
+    global pausa
+    r, fds = logind.call_with_unix_fd_list_sync(
+        "Inhibit", GLib.Variant("(ssss)", ("shutdown", "StudioAV-OS", "Cerrar la grabación", "delay")),
+        Gio.DBusCallFlags.NONE, 5000, None, None)
+    pausa = fds.get(r.unpack()[0])
+
+
+def desde_el_menu(*_):
+    subprocess.run(["systemctl", "--user", "stop", "studioav-programa@pixelswitch.service"])
+    subprocess.run(["pixelswitch", "apagar"], timeout=18)
+
+
+def senal(_, __, nombre, datos):
+    global pausa
+    if nombre != "PrepareForShutdown":
+        return
+    if datos.unpack()[0]:
+        try:
+            subprocess.run(["pixelswitch", "apagar"], timeout=18)
+        finally:
+            if pausa is not None:
+                os.close(pausa)
+                pausa = None
+    elif pausa is None:
+        pedir()
+
+
+pedir()
+logind.connect("g-signal", senal)
+# Plasma abre este servicio en cuanto se confirma el apagado.
+Gio.bus_watch_name(Gio.BusType.SESSION, "org.kde.Shutdown", Gio.BusNameWatcherFlags.NONE, desde_el_menu, None)
+GLib.MainLoop().run()

@@ -1,0 +1,5 @@
+# La red la lleva NetworkManager. mkosi aplica los preajustes al final, y volvía a activar este.
+disable systemd-networkd.service
+disable systemd-networkd.socket
+disable systemd-networkd-wait-online.service
+disable NetworkManager-wait-online.service

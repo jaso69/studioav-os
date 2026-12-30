@@ -23,6 +23,31 @@ id operador >/dev/null 2>&1 || useradd --create-home --shell /bin/bash \
     --groups video,render,audio,input,dialout operador
 passwd --lock operador
 
+# Los iconos abren los programas con studioav-abrir. RPG-Wall se queda con el suyo: maneja él mismo los
+# monitores y su interfaz.
+for p in pixelswitch candela patchred; do
+    sed -i "s/^Exec=$p\$/Exec=studioav-abrir $p/" /usr/share/applications/$p.desktop
+    grep -q "^Exec=studioav-abrir $p\$" /usr/share/applications/$p.desktop
+done
+sed -i 's/^Exec=wallc$/Exec=studioav-abrir rpg-wall/' /usr/share/applications/videowall.desktop
+grep -q '^Exec=studioav-abrir rpg-wall$' /usr/share/applications/videowall.desktop
+# Fuera del menú lo que no le dice nada a quien maneja la sala.
+for f in org.freedesktop.Xwayland python3.14 remmina-gnome org.remmina.Remmina-file org.kde.plasma.emojier wallui; do
+    [ ! -e /usr/share/applications/$f.desktop ] || echo NoDisplay=true >> /usr/share/applications/$f.desktop
+done
+# Un agente de localización que sobra: el equipo no se mueve.
+rm -f /etc/xdg/autostart/geoclue-demo-agent.desktop
+# El fondo por defecto, también en los monitores que se conecten después.
+rm -rf /usr/share/wallpapers/Next
+ln -s StudioAV /usr/share/wallpapers/Next
+
 systemctl set-default multi-user.target
-systemctl enable systemd-networkd.service systemd-resolved.service systemd-timesyncd.service \
+systemctl enable NetworkManager.service systemd-resolved.service systemd-timesyncd.service \
     ssh.service avahi-daemon.service studioav-sesion.service studioav-comprobar.service
+systemctl disable systemd-networkd.service systemd-networkd.socket systemd-networkd-wait-online.service NetworkManager-wait-online.service 2>/dev/null || true
+systemctl --global enable studioav-grabacion.service
+
+# Lo que D-Bus espera a que arranque un servicio: 15 s en vez de 2 min. Si la sesión se reinicia a
+# medias, es lo que tardarían en volver los diálogos de abrir y guardar.
+sed -i 's/"service_start_timeout">120000</"service_start_timeout">15000</' /usr/share/dbus-1/session.conf
+grep -q '"service_start_timeout">15000<' /usr/share/dbus-1/session.conf

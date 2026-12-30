@@ -1,12 +1,11 @@
 #!/usr/bin/env python3
 """StudioAV-OS en una máquina virtual sin ventana, para comprobar cada versión sin estar delante.
 
-  imagen/prueba.py instalar [ISO]     instala la ISO en un disco vacío, pulsando las teclas
+  imagen/prueba.py instalar [ISO]     instala la ISO en un disco vacío, como lo haría una persona
   imagen/prueba.py arrancar           arranca lo instalado y lo deja en marcha
   imagen/prueba.py ssh ORDEN          ejecuta algo dentro, como root
   imagen/prueba.py actualizar FICHERO.studioav   la instala en marcha; se usa al reiniciar
   imagen/prueba.py foto FICHERO.png [1]   lo que se ve en pantalla; con 1, en el segundo monitor
-  imagen/prueba.py programa ORDEN FICHERO.png   abre un programa como operador y le hace una foto
   imagen/prueba.py pulsar X Y         un clic en ese punto de la pantalla (de 1280×800)
   imagen/prueba.py tecla TECLAS       por ejemplo, meta_l-1 o esc
   imagen/prueba.py cambios            pone encima lo de mkosi.extra/usr, hasta que se apague
@@ -126,10 +125,11 @@ def tecla(*t):
     time.sleep(0.12)
 
 
-def escribir(texto):
+def escribir(texto, intro=True):
     for c in texto:
         tecla(*(["shift"] if c.isupper() else []), c.lower())
-    tecla("ret")
+    if intro:
+        tecla("ret")
 
 
 def ssh(orden, espera=60, entrada=None):
@@ -158,45 +158,54 @@ def pulsar(x, y):
         raton({"type": "btn", "data": {"button": "left", "down": bajo}})
 
 
-def programa(orden, f, espera=9):
-    """Lo abre en labwc, con la cuenta operador y una sesión de verdad en la consola 7."""
-    unidad = "prueba-programa"
-    r = ssh(f"""systemctl stop {unidad} 2>/dev/null; systemctl reset-failed {unidad} 2>/dev/null; chvt 7
-systemd-run --quiet --unit={unidad} -p User=operador -p PAMName=login -p TTYPath=/dev/tty7 -p StandardInput=tty \\
-  -p StandardOutput=journal -p StandardError=journal -p UtmpIdentifier=tty7 -p WorkingDirectory=/home/operador \\
-  -E XDG_SESSION_TYPE=wayland -E XDG_SEAT=seat0 -E XDG_VTNR=7 -E WLR_RENDERER_ALLOW_SOFTWARE=1 labwc -s '{orden}'
-sleep {espera}
-echo "procesos: $(ps -u operador -o comm= | sort -u | tr '\\n' ' ')"
-su operador -c 'XDG_RUNTIME_DIR=/run/user/1000 WAYLAND_DISPLAY=wayland-0 grim -' > /run/foto.png
-journalctl -u {unidad} -b --no-pager -o cat --since -{espera + 3}s | grep -iE 'error|fail|panic|warn|no se' | head -12""")
-    print(r.stdout + r.stderr, end="")
-    with open(f, "wb") as h:
-        h.write(base64.b64decode(ssh("base64 /run/foto.png").stdout))
-
-
 def instalar(iso):
     shutil.rmtree(P, ignore_errors=True)
     os.makedirs(P)
     subprocess.run(["qemu-img", "create", "-q", "-f", "qcow2", DISCO, "40G"], check=True)
     shutil.copy(OVMF + "OVMF_VARS.fd", VARS)
     lanzar(iso, ["-no-reboot"])
-    time.sleep(16)  # el menú de GRUB espera 5 s, y el instalador carga y revisa el equipo
-    # La gráfica virtual sale como «aviso»: basta Intro.
-    pasos = [("equipo", ""), ("disco", "1"), ("red", ""), ("clave", CLAVE), ("repetir", CLAVE), ("resumen", "SI")]
-    for i, (nombre, texto) in enumerate(pasos, 1):
-        quieta(4.5 if nombre == "red" else 1.5)  # el instalador espera 3 s a ver qué tarjetas tienen cable
-        shutil.copy(P + "/ahora.png", f"{P}/{i}-{nombre}.png")
-        escribir(texto)
-    # El Intro que pide al terminar, ya puesto: se reinicia solo al acabar, y ahí se cierra QEMU.
+    recorrer()
+
+
+def recorrer():
+    """Pulsa en la ventana del instalador lo que haría quien instala de cero, y espera a que reinicie."""
+    def pagina(n, nombre, espera=1.0):
+        quieta(espera)
+        shutil.copy(P + "/ahora.png", f"{P}/{n}-{nombre}.png")
+    def azul(x, y):
+        f = foto(P + "/ahora.png")
+        return f.getpixel((x, y))[2] if f.size == (1280, 800) else 0
+    fin = time.time() + 60
+    while azul(1172, 747) < 150:  # el botón azul de «Continuar»
+        if time.time() > fin:
+            sys.exit("La ventana del instalador no sale: mira " + P + "/ahora.png")
+        time.sleep(0.5)
+    for n, nombre in ((1, "equipo"), (2, "disco"), (3, "red")):
+        pagina(n, nombre)
+        tecla("ret")
+    quieta(1)
+    for _ in range(2):  # del nombre a la contraseña, y a repetirla
+        tecla("tab")
+        escribir(CLAVE, intro=False)
+    pagina(4, "nombre")
     tecla("ret")
+    quieta(1)
+    tecla("spc")  # «Entiendo que se borra todo»
+    pagina(5, "resumen")
+    pulsar(1117, 747)
+    time.sleep(4)
+    foto(P + "/6-grabar.png")
     fin = time.time() + 180
+    while azul(370, 178) < 150 or azul(1172, 747) > 60:  # «Reiniciar»
+        if time.time() > fin:
+            sys.exit("El instalador no termina: mira " + P + "/ahora.png")
+        time.sleep(0.5)
+    pagina(7, "final")
+    tecla("ret")
+    fin = time.time() + 40
     while viva():
         if time.time() > fin:
-            sys.exit("El instalador no termina: mira " + P + "/7-final.png")
-        try:
-            foto(P + "/7-final.png")
-        except (OSError, ValueError):
-            break
+            sys.exit("El instalador no reinicia: mira " + P)
         time.sleep(0.3)
     print("Instalado. Fotos en", P)
 
@@ -208,6 +217,8 @@ def main():
         if not (a[1:] or isos):
             sys.exit("No hay ISO: imagen/construir-iso.sh")
         instalar(a[1] if a[1:] else isos[-1])
+    elif a == ["recorrer"]:
+        recorrer()
     elif a[0] == "arrancar":
         lanzar()
     elif a[0] == "ssh" and a[1:]:
@@ -222,17 +233,15 @@ def main():
         print(r.stdout + r.stderr, end="")
         sys.exit(r.returncode)
     elif a == ["cambios"]:
-        tar = subprocess.run(["tar", "-C", AQUI + "/mkosi.extra", "--owner=0", "--group=0", "-cz", "usr"], stdout=subprocess.PIPE, check=True).stdout
+        tar = subprocess.run(["tar", "-C", AQUI + "/mkosi.extra", "--owner=0", "--group=0", "--exclude=*.jpg", "-cz", "usr"], stdout=subprocess.PIPE, check=True).stdout
         r = ssh("""mountpoint -q /usr || { mkdir -p /run/encima/{a,b} && mount -t overlay -o lowerdir=/usr,upperdir=/run/encima/a,workdir=/run/encima/b encima /usr; }
-base64 -d <<X | tar -C / -xz && systemctl daemon-reload && systemctl --user -M operador@ daemon-reload && systemctl restart studioav-sesion
+base64 -d <<X | tar -C / -xz && systemctl daemon-reload && systemctl --user -M operador@ daemon-reload && systemctl --user -M operador@ restart studioav-grabacion; systemctl restart studioav-sesion
 """ + base64.b64encode(tar).decode() + "\nX")
         print(r.stdout + r.stderr, end="")
     elif a[0] == "pulsar" and a[2:]:
         pulsar(int(a[1]), int(a[2]))
     elif a[0] == "tecla" and a[1:]:
         tecla(*a[1].split("-"))
-    elif a[0] == "programa" and a[2:]:
-        programa(a[1], a[2])
     elif a[0] == "foto" and a[1:]:
         foto(a[1], int(a[2]) if a[2:] else 0)
     elif a[0] == "cortar":
@@ -248,4 +257,7 @@ base64 -d <<X | tar -C / -xz && systemctl daemon-reload && systemctl --user -M o
         sys.exit(__doc__)
 
 
-main()
+try:
+    main()
+except (ConnectionRefusedError, FileNotFoundError) as e:
+    sys.exit(f"La máquina de prueba no está en marcha ({e})")

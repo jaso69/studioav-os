@@ -1,0 +1,489 @@
+#!/usr/bin/python3
+"""El instalador de StudioAV-OS, para quien no ha visto nunca una consola.
+
+Pregunta paso a paso y no toca ningún disco hasta el final. El trabajo lo hace «orden».
+"""
+import ipaddress, os, re, subprocess, sys, traceback
+
+import gi
+
+gi.require_version("Gtk", "4.0")
+gi.require_version("Gdk", "4.0")
+from gi.repository import Gdk, Gio, GLib, Gtk, Pango
+
+ORDEN = os.environ.get("STUDIOAV_ORDEN", "/usr/libexec/studioav/orden")
+PASOS = ["Equipo", "Disco", "Red", "Nombre y contraseña", "Resumen", "Instalación"]
+
+CSS = """
+window { background: #14171c; color: #e8ebf0; font-family: "Noto Sans"; font-size: 12pt; }
+.lado { background: #0e1014; border-right: 1px solid #262c35; padding: 36px 30px; min-width: 250px; }
+.marca { font-size: 17pt; font-weight: 600; color: #fff; }
+.version, .suave { color: #98a2b0; }
+.paso { color: #7d8794; padding: 9px 0; }
+.paso.hecho { color: #b9c2ce; }
+.paso.ahora { color: #fff; font-weight: 600; }
+.titulo { font-size: 21pt; font-weight: 600; color: #fff; }
+.pagina { padding: 40px 48px 20px 48px; }
+.pie { padding: 18px 48px 30px 48px; }
+button.b { min-height: 44px; padding: 0 26px; border-radius: 6px; background: #252b34; background-image: none; border: 1px solid #353d49;
+           color: #e8ebf0; box-shadow: none; text-shadow: none; }
+button.b:hover { background: #2d3540; }
+button.b.fuerte { background: #2a7fb8; border-color: #2a7fb8; color: #fff; font-weight: 600; }
+button.b.fuerte:hover { background: #338fcc; }
+button.b.borra { background: #b02a2a; border-color: #b02a2a; color: #fff; font-weight: 600; }
+button.b:disabled { opacity: .4; }
+.caja { background: #1b1f26; border: 1px solid #2a313b; border-radius: 8px; padding: 18px 20px; }
+.opcion { background: #1b1f26; border: 1px solid #2a313b; border-radius: 8px; padding: 16px 20px; }
+.opcion:hover { border-color: #46566a; }
+.opcion.elegida { border-color: #4aa3df; background: #1a2632; }
+.fuerte-t { font-weight: 600; color: #fff; }
+.bien { color: #56c988; } .aviso { color: #ffb547; } .no { color: #ff7a6b; }
+entry, dropdown > button { min-height: 42px; border-radius: 6px; background: #0f1216; border: 1px solid #353d49; color: #fff; box-shadow: none; }
+entry { padding: 0 12px; }
+entry:focus-within { border-color: #4aa3df; outline: none; }
+entry.error { border-color: #ff7a6b; }
+progressbar trough { min-height: 12px; border-radius: 6px; background: #0f1216; border: none; }
+progressbar progress { min-height: 12px; border-radius: 6px; background: #4aa3df; border: none; }
+check, radio { min-width: 20px; min-height: 20px; }
+"""
+
+
+def letrero(texto="", *clases, **p):
+    return Gtk.Label(label=texto, css_classes=list(clases), xalign=0, wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR, **p)
+
+
+def caja(vertical, sep, *hijos, clases=(), **p):
+    b = Gtk.Box(orientation=Gtk.Orientation.VERTICAL if vertical else Gtk.Orientation.HORIZONTAL, spacing=sep, css_classes=list(clases), **p)
+    for h in hijos:
+        b.append(h)
+    return b
+
+
+def boton(texto, accion, *clases, **p):
+    b = Gtk.Button(label=texto, css_classes=["b", *clases], **p)
+    b.connect("clicked", lambda *_: accion())
+    return b
+
+
+def vaciar(b):
+    while h := b.get_first_child():
+        b.remove(h)
+
+
+def tamano(n):
+    n = int(n)
+    return f"{n / 1e12:.1f} TB".replace(".", ",") if n >= 1e12 else f"{round(n / 1e9)} GB"
+
+
+class Opciones(Gtk.Box):
+    """Una lista de tarjetas de las que se elige una."""
+
+    def __init__(self, al_elegir):
+        super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        self.al_elegir, self.valor, self.grupo = al_elegir, None, None
+
+    def poner(self, valor, titulo, detalle="", clase="suave", activa=True):
+        radio = Gtk.CheckButton(valign=Gtk.Align.CENTER, sensitive=activa)
+        textos = caja(True, 2, letrero(titulo, "fuerte-t" if activa else "suave"))
+        if detalle:
+            textos.append(letrero(detalle, clase))
+        fila = caja(False, 16, radio, textos, clases=["opcion"])
+        if self.grupo:
+            radio.set_group(self.grupo)
+        else:
+            self.grupo = radio
+
+        def cambia(r):
+            (fila.add_css_class if r.get_active() else fila.remove_css_class)("elegida")
+            if r.get_active():
+                self.valor = valor
+                self.al_elegir()
+
+        radio.connect("toggled", cambia)
+        if activa:
+            clic = Gtk.GestureClick()
+            clic.connect("released", lambda *_: radio.set_active(True))
+            fila.add_controller(clic)
+        self.append(fila)
+        return radio
+
+
+class Instalador(Gtk.ApplicationWindow):
+    def __init__(self, app):
+        super().__init__(application=app, title="Instalar StudioAV-OS")
+        self.datos = {"equipo": [], "disco": [], "red": []}
+        self.pagina, self.sirve = 0, False
+        self.actualizar = False
+        self.version = letrero("", "version")
+        self.letras = [letrero(p, "paso") for p in PASOS]
+        lado = caja(True, 0, letrero("StudioAV-OS", "marca"), self.version, clases=["lado"])
+        lado.append(Gtk.Box(margin_top=26))
+        for l in self.letras:
+            lado.append(l)
+        self.cuerpo = Gtk.Stack(transition_type=Gtk.StackTransitionType.NONE, vexpand=True, hexpand=True)
+        self.b_apagar = boton("Apagar el equipo", lambda: self.terminar("poweroff"))
+        self.b_atras = boton("Atrás", self.atras)
+        self.b_sigue = boton("Continuar", self.sigue, "fuerte")
+        self.falta = letrero("", "aviso", hexpand=True)
+        self.pie = caja(False, 12, self.b_apagar, self.falta, self.b_atras, self.b_sigue, clases=["pie"])
+        self.falta.set_xalign(1)
+        for nombre, hacer in (("espera", self.hacer_espera), ("0", self.hacer_equipo), ("1", self.hacer_disco), ("2", self.hacer_red),
+                              ("3", self.hacer_nombre), ("4", self.hacer_resumen), ("5", self.hacer_grabar), ("fallo", self.hacer_fallo)):
+            v = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER)
+            v.set_child(caja(True, 18, *hacer(), clases=["pagina"]))
+            self.cuerpo.add_named(v, nombre)
+        self.set_child(caja(False, 0, lado, caja(True, 0, self.cuerpo, self.pie, hexpand=True)))
+        self.mirar()
+
+    # --- Las páginas --------------------------------------------------------------------------
+
+    def hacer_espera(self):
+        giro = Gtk.Spinner(spinning=True, width_request=36, height_request=36)
+        return letrero("Un momento", "titulo"), caja(False, 16, giro, letrero("Comprobando este equipo. Todavía no se ha tocado ningún disco."))
+
+    def hacer_equipo(self):
+        self.t_equipo = letrero("", "titulo")
+        self.d_equipo = letrero("", "suave")
+        self.c_equipo = Gtk.Grid(column_spacing=26, row_spacing=12, css_classes=["caja"])
+        self.igual = Gtk.CheckButton(label="Quiero instalarlo de todas formas", visible=False)
+        self.igual.connect("toggled", lambda *_: self.pintar())
+        return self.t_equipo, self.d_equipo, self.c_equipo, self.igual
+
+    def hacer_disco(self):
+        self.o_disco = Opciones(self.disco_elegido)
+        self.o_modo = Opciones(self.modo_elegido)
+        self.m_nada = caja(True, 0, letrero("No hay ningún disco donde instalar", "no"), clases=["caja"], visible=False)
+        self.m_modo = caja(True, 12, letrero("Ese disco ya tiene StudioAV-OS", "fuerte-t"), self.o_modo, visible=False, margin_top=10)
+        return (letrero("¿En qué disco se instala?", "titulo"),
+                letrero("StudioAV-OS ocupa el disco entero. Hasta el último paso no se borra nada.", "suave"), self.o_disco, self.m_nada, self.m_modo)
+
+    def hacer_red(self):
+        self.o_red = Opciones(self.pintar)
+        self.o_red.poner("auto", "Automática", "El router da la dirección. Es lo normal; se puede cambiar después.").set_active(True)
+        self.o_red.poner("fija", "Dirección fija", "Con los datos que dé quien lleva la red de la sala.")
+        self.tarjeta = Gtk.DropDown()
+        self.ip, self.puerta, self.dns = (self.campo(e) for e in ("192.168.1.50", "192.168.1.1", "192.168.1.1"))
+        self.mascara = self.campo("255.255.255.0")
+        self.mascara.set_text("255.255.255.0")
+        r = Gtk.Grid(column_spacing=18, row_spacing=12, css_classes=["caja"])
+        for i, (t, w) in enumerate((("Tarjeta", self.tarjeta), ("Dirección IP", self.ip), ("Máscara", self.mascara),
+                                    ("Puerta de enlace", self.puerta), ("Servidor DNS", self.dns))):
+            r.attach(letrero(t), 0, i, 1, 1)
+            w.set_hexpand(True)
+            r.attach(w, 1, i, 1, 1)
+        self.r_fija = r
+        self.m_red = letrero("No se ha encontrado ninguna tarjeta de red por cable. Se puede configurar después.", "aviso", visible=False)
+        return letrero("¿Cómo se conecta a la red?", "titulo"), self.o_red, self.r_fija, self.m_red
+
+    def hacer_nombre(self):
+        self.nombre = self.campo("sala-1")
+        self.nombre.set_text("studioav")
+        self.clave, self.clave2 = (Gtk.PasswordEntry(show_peek_icon=True, activates_default=True) for _ in "12")
+        for c in (self.clave, self.clave2):
+            c.connect("changed", lambda *_: self.pintar())
+        r = Gtk.Grid(column_spacing=18, row_spacing=12, css_classes=["caja"])
+        for i, (t, w) in enumerate((("Nombre del equipo", self.nombre), ("Contraseña de administrador", self.clave), ("Repite la contraseña", self.clave2))):
+            r.attach(letrero(t), 0, i, 1, 1)
+            w.set_hexpand(True)
+            r.attach(w, 1, i, 1, 1)
+        return (letrero("Nombre y contraseña", "titulo"), r,
+                letrero("El equipo arranca directamente en el escritorio, sin pedir contraseña. La de administrador es para el servicio "
+                        "técnico: apúntala. Si la dejas vacía, no se podrá entrar en remoto.", "suave"))
+
+    def hacer_resumen(self):
+        self.t_resumen = letrero("", "titulo")
+        self.c_resumen = Gtk.Grid(column_spacing=26, row_spacing=12, css_classes=["caja"])
+        self.seguro = Gtk.CheckButton()
+        self.l_seguro = letrero("")
+        self.seguro.set_child(self.l_seguro)
+        self.seguro.connect("toggled", lambda *_: self.pintar())
+        return self.t_resumen, self.c_resumen, self.seguro
+
+    def hacer_grabar(self):
+        self.t_grabar, self.d_grabar, self.barra = letrero("", "titulo"), letrero("", "suave"), Gtk.ProgressBar()
+        self.n_grabar = letrero("No apagues el equipo ni quites el USB.", "suave")
+        return self.t_grabar, self.d_grabar, self.barra, self.n_grabar
+
+    def hacer_fallo(self):
+        self.m_fallo = letrero("", "no")
+        return letrero("No se ha podido completar", "titulo"), caja(True, 0, self.m_fallo, clases=["caja"]), letrero(
+            "Puedes volver a empezar o apagar el equipo.", "suave")
+
+    def campo(self, ejemplo):
+        e = Gtk.Entry(placeholder_text=ejemplo, activates_default=True)
+        e.connect("changed", lambda *_: self.pintar())
+        return e
+
+    # --- El equipo ----------------------------------------------------------------------------
+
+    def mirar(self):
+        self.datos = {"equipo": [], "disco": [], "red": []}
+        self.mostrar("espera")
+        self.lanzar(["mirar"], {}, self.mirado)
+
+    def lanzar(self, args, entorno, al_acabar, cada_linea=None):
+        """Lee la salida de «orden» según llega; dd escribe su avance separado por retornos."""
+        l = Gio.SubprocessLauncher.new(Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_MERGE)
+        for k, v in entorno.items():
+            l.setenv(k, v, True)
+        p = l.spawnv([ORDEN, *args])
+        salida, resto, lineas = p.get_stdout_pipe(), [b""], []
+
+        def leido(s, r):
+            trozo = s.read_bytes_finish(r).get_data()
+            if trozo:
+                *enteras, resto[0] = re.split(rb"[\r\n]", resto[0] + trozo)
+                for x in enteras:
+                    x = x.decode("utf-8", "replace")
+                    lineas.append(x)
+                    if cada_linea:
+                        cada_linea(x)
+                s.read_bytes_async(65536, GLib.PRIORITY_DEFAULT, None, leido)
+            else:
+                al_acabar(lineas)
+
+        salida.read_bytes_async(65536, GLib.PRIORITY_DEFAULT, None, leido)
+
+    def mirado(self, lineas):
+        for l in lineas:
+            que, *resto = l.split("\t")
+            if que in ("equipo", "disco", "red"):
+                self.datos[que].append(resto)
+            elif que in ("version", "graficas", "error"):
+                self.datos[que] = resto
+        if "listo" not in lineas:
+            return self.fallar(self.datos.get("error", ["No se ha podido comprobar el equipo"])[0])
+        self.version.set_label("Versión " + self.datos["version"][0])
+        bien, mal = map(int, self.datos["graficas"])
+        self.sirve = bien > 0
+        self.t_equipo.set_label("Este equipo sirve" if bien else "Este equipo no sirve")
+        self.d_equipo.set_label(
+            "No se ha encontrado ninguna gráfica compatible: los programas no funcionarán." if not bien else
+            "Los monitores conectados a la gráfica no compatible no funcionarán." if mal else
+            "Todo lo necesario es compatible con StudioAV-OS.")
+        self.igual.set_visible(not bien)
+        vaciar(self.c_equipo)
+        for i, (que, nombre, valor) in enumerate(self.datos["equipo"]):
+            estado, _, texto = valor.partition("|")
+            self.c_equipo.attach(letrero(que, "suave", valign=Gtk.Align.START), 0, i, 1, 1)
+            c = caja(True, 0, letrero(nombre))
+            if estado in ("aviso", "no", "duda"):
+                c.append(letrero(texto[:1].upper() + texto[1:], "no" if estado == "no" else "aviso"))
+            self.c_equipo.attach(c, 1, i, 1, 1)
+        vaciar(self.o_disco)
+        self.o_disco.valor = self.o_disco.grupo = None
+        primeros = []
+        for d in self.datos["disco"]:
+            dev, bytes_, modelo, tiene, pega = d
+            detalle = pega or (f"Tiene StudioAV-OS {tiene}" if tiene else dev)
+            r = self.o_disco.poner(d, f"{modelo or 'Disco'} · {tamano(bytes_)}", detalle, "no" if pega else "suave", not pega)
+            if not pega:
+                primeros.append(r)
+        self.m_nada.set_visible(not self.datos["disco"])
+        if len(primeros) == 1:
+            primeros[0].set_active(True)
+        self.tarjeta.set_model(Gtk.StringList.new([f"{n} · {'con cable' if c == '1' else 'sin cable'}" for n, _, c in self.datos["red"]]))
+        self.tarjeta.set_selected(next((i for i, t in enumerate(self.datos["red"]) if t[2] == "1"), 0))
+        self.m_red.set_visible(not self.datos["red"])
+        self.pagina = 0
+        self.mostrar("0")
+
+    def disco_elegido(self):
+        tiene = self.o_disco.valor[3]
+        self.actualizar = False
+        vaciar(self.o_modo)
+        self.o_modo.valor = self.o_modo.grupo = None
+        if tiene:
+            self.o_modo.poner("actualizar", f"Poner la versión {self.datos['version'][0]} y conservar todo",
+                              "La configuración, las licencias, los vídeos y la red se quedan como están.").set_active(True)
+            self.o_modo.poner("cero", "Instalar de cero", "Se borra todo lo que hay en el disco.", "no")
+        self.m_modo.set_visible(bool(tiene))
+        self.pintar()
+
+    def modo_elegido(self):
+        self.actualizar = self.o_modo.valor == "actualizar"
+        self.pintar()
+
+    # --- Ir de una a otra ---------------------------------------------------------------------
+
+    def red(self):
+        """Los datos de la dirección fija, {} si es automática o None si están mal."""
+        if self.o_red.valor != "fija":
+            return {}
+        malos, puerta, dns = [], self.puerta.get_text().strip(), self.dns.get_text().strip()
+        try:
+            red = ipaddress.IPv4Interface(f"{self.ip.get_text().strip()}/{self.mascara.get_text().strip()}")
+        except ValueError:
+            red = None
+        for campo, valor in ((self.puerta, puerta), (self.dns, dns)):
+            try:
+                valor and ipaddress.IPv4Address(valor)
+                campo.remove_css_class("error")
+            except ValueError:
+                campo.add_css_class("error")
+                malos.append(campo)
+        if red is None or malos or not self.datos["red"]:
+            return None
+        return {"MAC": self.datos["red"][self.tarjeta.get_selected()][1], "DIRECCION": red.with_prefixlen, "PUERTA": puerta, "DNS": dns}
+
+    def pega(self):
+        """Lo que falta para poder seguir desde esta página."""
+        if self.pagina == 0:
+            return None if self.sirve or self.igual.get_active() else ""
+        if self.pagina == 1:
+            return None if self.o_disco.valor else "Elige un disco"
+        if self.pagina == 2:
+            return None if self.red() is not None else "Revisa las direcciones"
+        if self.pagina == 3:
+            if not re.fullmatch(r"[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?", self.nombre.get_text(), re.I):
+                return "En el nombre, solo letras sin acentos, números y guiones"
+            a, b = self.clave.get_text(), self.clave2.get_text()
+            if a and len(a) < 8:
+                return "La contraseña necesita 8 caracteres o más"
+            return None if a == b else "Las contraseñas no coinciden"
+        if self.pagina == 4:
+            return None if self.actualizar or self.seguro.get_active() else ""
+        return None
+
+    def pintar(self):
+        if not self.get_child():
+            return
+        falta = self.pega()
+        nombre = self.cuerpo.get_visible_child_name()
+        self.falta.set_label(falta or "" if nombre.isdigit() else "")
+        self.b_sigue.set_sensitive(falta is None)
+        self.r_fija.set_sensitive(self.o_red.valor == "fija")
+        for i, l in enumerate(self.letras):
+            l.set_visible(not (self.actualizar and i in (2, 3)))
+            l.set_css_classes(["paso", "ahora" if i == self.pagina else "hecho" if i < self.pagina else "luego"])
+
+    def mostrar(self, nombre):
+        self.cuerpo.set_visible_child_name(nombre)
+        normal = nombre in "01234"
+        self.pie.set_visible(normal or nombre == "fallo")
+        self.b_atras.set_visible(normal and self.pagina > 0)
+        self.b_sigue.set_visible(True)
+        self.b_sigue.set_label("Volver a empezar" if nombre == "fallo" else "Continuar" if nombre != "4" else "Actualizar" if self.actualizar else "Borrar el disco e instalar")
+        self.b_sigue.set_css_classes(["b", "borra" if nombre == "4" and not self.actualizar else "fuerte"])
+        self.pintar()
+        if nombre == "fallo":
+            self.b_sigue.set_sensitive(True)
+        self.set_default_widget(self.b_sigue if nombre != "4" else None)
+        # El teclado, en lo siguiente que toca; nunca en «Apagar».
+        (self.nombre if nombre == "3" else self.seguro if nombre == "4" and not self.actualizar else self.b_sigue).grab_focus()
+
+    def saltar(self, paso):
+        self.pagina += paso
+        while self.actualizar and self.pagina in (2, 3):
+            self.pagina += paso
+
+    def atras(self):
+        self.saltar(-1)
+        self.mostrar(str(self.pagina))
+
+    def sigue(self):
+        if self.cuerpo.get_visible_child_name() == "fallo":
+            return self.mirar()
+        self.saltar(1)
+        if self.pagina == 4:
+            self.resumir()
+        if self.pagina == 5:
+            self.grabar()
+        self.mostrar(str(self.pagina))
+
+    def resumir(self):
+        _, bytes_, modelo, tiene, _ = self.o_disco.valor
+        disco = f"{modelo or 'Disco'} · {tamano(bytes_)}"
+        if self.actualizar:
+            filas = [("Disco", disco), ("Ahora tiene", f"StudioAV-OS {tiene}"), ("Se pone", f"StudioAV-OS {self.datos['version'][0]}"), ("Lo del equipo", "Se conserva")]
+        else:
+            red = self.red()
+            filas = [("Disco", disco), ("Red", f"Fija, {red['DIRECCION']}" if red else "Automática"), ("Nombre", self.nombre.get_text()),
+                     ("Contraseña", "Puesta" if self.clave.get_text() else "Sin contraseña: no se podrá entrar en remoto")]
+        self.t_resumen.set_label("Listo para actualizar" if self.actualizar else "Listo para instalar")
+        vaciar(self.c_resumen)
+        for i, (a, b) in enumerate(filas):
+            self.c_resumen.attach(letrero(a, "suave"), 0, i, 1, 1)
+            self.c_resumen.attach(letrero(b, "fuerte-t"), 1, i, 1, 1)
+        self.seguro.set_active(False)
+        self.seguro.set_visible(not self.actualizar)
+        self.l_seguro.set_label(f"Entiendo que se borra todo lo que hay en ese disco ({disco})")
+
+    # --- Instalar -----------------------------------------------------------------------------
+
+    def grabar(self):
+        self.t_grabar.set_label("Actualizando StudioAV-OS" if self.actualizar else "Instalando StudioAV-OS")
+        self.d_grabar.set_label("Empezando…")
+        self.barra.set_fraction(0)
+        total = [0]
+
+        def linea(l):
+            que, _, valor = l.partition("\t")
+            if que == "bytes":
+                total[0] = int(valor)
+            elif que == "paso":
+                self.d_grabar.set_label(valor + "…")
+                if valor in ("Preparando el arranque", "Guardando la configuración"):
+                    self.barra.set_fraction(0.93 if valor[0] == "P" else 0.97)
+            elif (m := re.match(r"(\d+) bytes", l)) and total[0]:
+                hecho = int(m[1]) / total[0]
+                self.barra.set_fraction(0.02 + 0.8 * hecho)
+                if hecho >= 1:
+                    self.d_grabar.set_label("Comprobando la copia…")
+
+        entorno = {} if self.actualizar else {"NOMBRE": self.nombre.get_text(), "CLAVE": self.clave.get_text(), **self.red()}
+        self.lanzar(["actualizar" if self.actualizar else "instalar", self.o_disco.valor[0]], entorno, self.grabado, linea)
+
+    def grabado(self, lineas):
+        if "listo" not in lineas:
+            print("\n".join(lineas[-20:]), flush=True)
+            return self.fallar(next((l.split("\t")[1] for l in lineas if l.startswith("error\t")), "La instalación se ha interrumpido"))
+        self.clave.set_text(""), self.clave2.set_text("")
+        self.barra.set_fraction(1)
+        self.t_grabar.set_label("StudioAV-OS está actualizado" if self.actualizar else "StudioAV-OS está instalado")
+        self.d_grabar.set_label("Quita el USB o DVD y reinicia el equipo.")
+        self.n_grabar.set_visible(False)
+        self.barra.set_visible(False)
+        b = boton("Reiniciar", lambda: self.terminar("reboot"), "fuerte", halign=Gtk.Align.START)
+        self.cuerpo.get_visible_child().get_child().get_child().append(b)
+        self.set_default_widget(b)
+        b.grab_focus()
+
+    def fallar(self, texto):
+        self.pagina = 0
+        self.actualizar = False
+        self.m_fallo.set_label(texto)
+        self.mostrar("fallo")
+
+    def terminar(self, como):
+        subprocess.run(["umount", "/run/medio"], stderr=subprocess.DEVNULL)
+        subprocess.Popen(["systemctl", como], stderr=subprocess.DEVNULL)
+
+
+def abrir(app):
+    pantalla = Gdk.Display.get_default()
+    estilo = Gtk.CssProvider()
+    estilo.load_from_string(CSS)
+    Gtk.StyleContext.add_provider_for_display(pantalla, estilo, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+    Gtk.Settings.get_default().set_property("gtk-application-prefer-dark-theme", True)
+    v = Instalador(app)
+    if "--ventana" in sys.argv:
+        v.set_default_size(1280, 800)
+    else:
+        v.fullscreen()
+    v.present()
+    if f := os.environ.get("STUDIOAV_ABIERTA"):
+        open(f, "w").close()
+
+
+def abrir_o_salir(app):
+    try:
+        abrir(app)
+    except Exception:
+        traceback.print_exc()
+        os._exit(1)  # entra el instalador en modo texto, en vez de quedarse la pantalla en negro
+
+
+app = Gtk.Application(application_id="com.studioavos.Instalador", flags=Gio.ApplicationFlags.NON_UNIQUE)
+app.connect("activate", abrir_o_salir)
+app.run()

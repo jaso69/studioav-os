@@ -1,6 +1,6 @@
 # La imagen de StudioAV-OS
 
-Ubuntu 26.04 LTS mínimo, sin escritorio, de solo lectura. Parte de la técnica probada en RPG-Wall OS, que es un
+Ubuntu 26.04 LTS con escritorio KDE Plasma, de solo lectura. Parte de la técnica probada en RPG-Wall OS, que es un
 producto aparte: no comparten marca, clave ni actualizaciones.
 
 ## Construir y probar
@@ -10,9 +10,9 @@ Hace falta `mkosi` 26 o posterior; las demás herramientas de construcción las 
 ```sh
 imagen/construir.sh          # el paquete firmado: mkosi.output/studioav-os_VERSIÓN.studioav
 imagen/construir-iso.sh      # la ISO que lo instala: mkosi.output/studioav-os_VERSIÓN.iso
-imagen/prueba.py instalar    # la instala en una máquina virtual sin ventana, pulsando las teclas
+imagen/prueba.py instalar    # la instala en una máquina virtual sin ventana, como lo haría una persona
 imagen/prueba.py arrancar    # arranca lo instalado; después, prueba.py ssh ORDEN
-imagen/prueba.py programa "candela --demo" foto.png   # abre un programa y le hace una foto
+imagen/prueba.py foto foto.png   # lo que se ve en pantalla
 imagen/prueba.py cambios     # lleva mkosi.extra/usr a la máquina en marcha, sin construir otra imagen
 imagen/probar.sh --instalar  # lo mismo a mano, en una ventana
 ```
@@ -36,9 +36,17 @@ enteros en esa partición, y `/etc` es el de la versión con los cambios del equ
 
 ## La ISO
 
-Arranca por UEFI, con Secure Boot desactivado, desde un USB o un DVD. Enseña si el hardware sirve antes de tocar
-nada, pregunta el disco, la red y la contraseña de root, y pide escribir `SI` para borrar. Si el disco ya tiene
-StudioAV-OS, ofrece actualizarlo conservando todo.
+Arranca por UEFI, con Secure Boot desactivado, desde un USB o un DVD. La instalación es una ventana con pasos:
+
+1. **Equipo:** si el hardware sirve, antes de tocar nada.
+2. **Disco:** con su marca y tamaño. Si ya tiene StudioAV-OS, ofrece actualizarlo conservando todo.
+3. **Red:** automática o con dirección fija.
+4. **Nombre y contraseña** del equipo.
+5. **Resumen,** con una casilla que hay que marcar para borrar el disco.
+
+La ventana (`instalador/mkosi.extra/usr/libexec/studioav/ventana`) se dibuja con el procesador, así que no depende del
+driver de la gráfica. Si aun así no se puede abrir, sale el instalador en modo texto, que también está en el menú de
+arranque. Los dos graban con el mismo código (`grabar.sh`).
 
 Para grabarla en un USB (**borra** el USB; `/dev/sdX` es el USB, no el disco del equipo):
 
@@ -84,26 +92,29 @@ partición de datos, y las actualizaciones no lo tocan.
 **Chromium** sale del repositorio de Linux Mint, porque en Ubuntu es un *snap*. `mkosi.sandbox/` limita ese
 repositorio a ese paquete. Huella de su clave: `302F 0738 F465 C153 5761 F965 A661 6109 451B BBF2`.
 
-## La sesión
+## El escritorio
 
-Al encender sale la pantalla de inicio, con los cuatro programas, y una barra para cambiar de uno a otro. Las dos están
-solo en el monitor del operador; los demás se quedan en negro hasta que un programa los usa.
+Al encender sale el escritorio, KDE Plasma, sin pedir contraseña. Los cuatro programas están en el escritorio, en la
+barra y al abrir el menú. También hay gestor de ficheros, navegador, visor de PDF y de fotos, reproductor de vídeo y
+las Preferencias del sistema, donde se cambian los monitores, el sonido y la red.
 
 | Pieza | Qué hace |
 |---|---|
-| `studioav-sesion.service` | Abre `labwc` en la consola 1 con la cuenta `operador`. Si no puede, sale `studioav-inicio`, una pantalla de texto con la red |
-| `studioav-barra.service` (del usuario) | La pantalla de inicio, la barra y el apagado: `usr/libexec/studioav/barra` |
-| `studioav-programa@NOMBRE.service` (del usuario) | Cada programa. Si se cae, se abre otra vez; tras cinco caídas en un minuto, se deja y se avisa |
-| `usr/share/studioav/labwc/` | Las ventanas: maximizadas, en el monitor del operador y sin gestos de escritorio |
+| `studioav-sesion.service` | Abre Plasma en la consola 1 con la cuenta `operador`. Si no puede, sale `studioav-inicio`, una pantalla de texto con la red |
+| `studioav-abrir NOMBRE` | Lo que ejecutan los iconos: abre el programa o, si ya está abierto, trae su ventana |
+| `studioav-programa@NOMBRE.service` (del usuario) | PixelSwitch, Candela y PatchRed. Si se caen, se abren otra vez; tras cinco caídas en un minuto, se dejan |
+| `studioav-grabacion.service` (del usuario) | Al apagar, cierra antes la grabación de PixelSwitch |
+| `etc/xdg/` | Los ajustes de fábrica de Plasma. Lo que cambie el operador queda en su carpeta |
 
-- **Monitores.** El del operador se cambia con «Usar otro monitor», en la pantalla de inicio, con los programas cerrados.
-  RPG-Wall usa los que no son del operador ni salida de PixelSwitch; si no queda ninguno, abre en una ventana.
-- **Lo que está en el aire no depende de la ventana.** El motor de PixelSwitch y el videowall siguen si se cierra o se cae
-  su interfaz. Se apagan desde la pantalla de inicio.
-- **Teclado.** Super+1 a Super+4, los programas; Super+0, Inicio; Alt+F4, cerrar.
-- **Sin suspensión, salvapantallas ni avisos.** El botón del equipo solo apaga si se mantiene pulsado.
-- **Por SSH,** como `operador`: `studioav-ir candela`. Con `studioav.consola1` en la línea del kernel, no se abre la
-  sesión.
+- **Lo que está en el aire no depende de la ventana.** El motor de PixelSwitch sigue si se cierra o se cae su interfaz. Si se
+  cae el escritorio entero, vuelve todo solo, pero la salida se corta unos segundos y la grabación en curso se pierde.
+- **Las ventanas se abren en el monitor principal,** aunque el ratón esté en otro (`usr/share/kwin/scripts/studioav`).
+- **Sin suspensión, bloqueo ni salvapantallas.** El botón del equipo solo apaga si se mantiene pulsado.
+- **Sin contraseña** para la red, la hora, el nombre del equipo y los USB (`50-studioav.rules`), solo desde el propio
+  equipo. Para lo demás hace falta la de administrador.
+- **Las particiones del sistema** no salen en el gestor de ficheros.
+- **Red:** NetworkManager. La dirección fija del instalador es la conexión `red-fija`.
+- Con `studioav.consola1` en la línea del kernel, no se abre el escritorio.
 
 ## Gráficas
 
@@ -138,7 +149,7 @@ Fase 2 (los programas), probada en máquina virtual el mismo día con la 0.2.0:
 - RPG-Wall no descodifica H.264 en la máquina virtual: es un fallo suyo ya conocido cuando no hay ninguna gráfica
   reconocida.
 
-Fase 3 (la sesión), probada en máquina virtual el mismo día con la 0.3.0, con uno y dos monitores:
+Fase 3 (una pantalla de inicio propia, sustituida en la 0.4.0 por el escritorio), probada en máquina virtual el mismo día con la 0.3.0, con uno y dos monitores:
 
 - Arranque hasta la pantalla de inicio en unos 7 s. Ocho reinicios seguidos de la sesión, ocho veces en menos de un
   segundo.
@@ -151,5 +162,17 @@ Fase 3 (la sesión), probada en máquina virtual el mismo día con la 0.3.0, con
 - Sin gráfica utilizable, la pantalla de texto.
 - Actualización de la 0.2.0 a la 0.3.0, conservando lo del equipo.
 
-**Sin probar:** un equipo real, gráficas de verdad (NVIDIA incluida), Stream Deck, MIDI, capturadoras,
-sonido, actualizar con la ISO y la IP fija del instalador.
+El escritorio y el instalador gráfico, probados en máquina virtual el mismo día con la 0.4.0, con uno y dos monitores:
+
+- Instalación desde cero en un minuto, con red automática y con dirección fija. Actualización de la 0.3.0 desde la ventana
+  del instalador y en marcha, conservando nombre y ficheros. El modo texto entra solo si la ventana falla.
+- Los cuatro programas desde la barra y el menú, el diálogo de abrir en español, y los ajustes de monitores, sonido, red
+  y hora. Red, hora y nombre se cambian sin contraseña.
+- Las ventanas se abren en el monitor principal; la salida de PixelSwitch llena el segundo. RPG-Wall, solo en una ventana:
+  no reconoce el monitor de la máquina virtual.
+- Apagar con una grabación en marcha, desde el menú y por SSH: el vídeo queda completo.
+- Reinicios y caídas de la sesión, de KWin y de Plasma, también a medio arrancar: vuelve solo en menos de 9 s.
+- Caída de Candela: se reabre.
+
+**Sin probar:** un equipo real, gráficas de verdad (NVIDIA incluida), pantallas táctiles y 4K, Stream Deck, MIDI,
+capturadoras y sonido.

@@ -2,9 +2,12 @@
 Description=%i
 StartLimitIntervalSec=60
 StartLimitBurst=5
+PartOf=graphical-session.target
+After=graphical-session.target
 
 [Service]
-ExecStart=/usr/libexec/studioav/programa %i
+Slice=app.slice
+ExecStart=/usr/bin/%i
 # Si se cae, se abre otra vez; si se cierra, no.
 Restart=on-failure
 RestartSec=2

@@ -1,0 +1,5 @@
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": { "Id": "studioav", "Name": "StudioAV-OS", "Description": "Pantalla de carga de StudioAV-OS", "License": "MIT", "Version": "1.0" },
+    "X-Plasma-APIVersion": "2"
+}

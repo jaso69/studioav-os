@@ -1,0 +1,32 @@
+#!/bin/bash
+# Abre un programa, o trae su ventana delante si ya está abierto. Con systemd, para que se abra otra
+# vez si se cae (studioav-programa@.service). Lo usan los iconos.
+set -u
+p=${1:?studioav-abrir pixelswitch|candela|patchred|rpg-wall}
+if [[ $p == rpg-wall ]]; then
+    # RPG-Wall reparte los monitores él mismo. Con uno solo taparía el escritorio: en una ventana.
+    n=$(kscreen-doctor -j | python3 -c 'import json, sys; print(sum(o["enabled"] for o in json.load(sys.stdin)["outputs"]))')
+    (( ${n:-1} > 1 )) || set -- --backend window
+    [[ ${1:-} != rpg-wall ]] || shift
+    wallc "$@" && exit
+    causa=$(grep -E ' (WARN|ERROR) ' ~/.config/wall-monitors/videowall.log 2>/dev/null | tail -1 | sed 's/^[^ ]* *[A-Z]* *[^ ]*: //')
+    exec gdbus call --session --dest org.freedesktop.Notifications --object-path /org/freedesktop/Notifications \
+        --method org.freedesktop.Notifications.Notify RPG-Wall 0 videowall "RPG-Wall no se ha podido abrir" \
+        "${causa:-Mira ~/.config/wall-monitors/videowall.log}" '[]' "{'urgency': <byte 2>}" 0 >/dev/null
+fi
+u=studioav-programa@$p.service
+if ! systemctl --user -q is-active "$u"; then
+    systemctl --user reset-failed "$u" 2>/dev/null
+    exec systemctl --user start "$u"
+fi
+# KWin solo deja cambiar de ventana desde dentro, con un guion suyo.
+f=$(mktemp --suffix=.js)
+cat > "$f" <<FIN
+for (const w of workspace.windowList())
+    if (w.resourceClass == "$p" && w.normalWindow && !w.fullScreen) { w.minimized = false; workspace.activeWindow = w; }
+FIN
+k() { gdbus call --session --dest org.kde.KWin --object-path "$1" --method "$2" "${@:3}"; }
+n=$(k /Scripting org.kde.kwin.Scripting.loadScript "$f" "studioav-$p" | tr -dc 0-9)
+k "/Scripting/Script$n" org.kde.kwin.Script.run >/dev/null
+k /Scripting org.kde.kwin.Scripting.unloadScript "studioav-$p" >/dev/null
+rm -f "$f"

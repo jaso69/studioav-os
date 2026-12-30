@@ -1,0 +1,9 @@
+[Effect-overview]
+BorderActivate=9
+
+[Windows]
+ElectricBorderMaximize=false
+ElectricBorderTiling=false
+
+[Plugins]
+studioavEnabled=true

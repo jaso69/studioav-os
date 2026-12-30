@@ -1,12 +1,23 @@
-#!/bin/sh
-# Arranca labwc. Su configuración se copia porque la barra escribe en ella el monitor del operador.
-set -eu
-dir=$XDG_RUNTIME_DIR/studioav
-# El resto se queda: si la sesión se cae, los programas vuelven a abrirse como estaban.
-rm -rf "$dir/labwc"
-mkdir -p "$dir"
-cp -r /usr/share/studioav/labwc "$dir/labwc"
-# Sin gráfica reconocida se dibuja con el procesador, en vez de no arrancar.
-export WLR_RENDERER_ALLOW_SOFTWARE=1
-export XDG_CURRENT_DESKTOP=labwc:wlroots XCURSOR_THEME=Adwaita XCURSOR_SIZE=24
-exec labwc -C "$dir/labwc"
+#!/bin/bash
+# El escritorio (KDE Plasma) con la cuenta operador, sin pantalla de contraseña.
+# Los iconos de los programas se ponen una vez: si alguien quita uno, no vuelve. Los que siguen
+# puestos se renuevan, por si una versión nueva los cambia. Con permiso de ejecución, para que Plasma
+# no pregunte si se fía de ellos.
+marca=~/.config/studioav/iconos
+mkdir -p ~/Escritorio ~/.config/studioav
+for p in pixelswitch candela patchred videowall; do
+    icono=~/Escritorio/$p.desktop
+    if [[ ! -e $marca || -e $icono ]]; then
+        install -m 755 /usr/share/applications/$p.desktop "$icono"
+    fi
+done
+touch $marca
+# La pantalla de carga con nuestro nombre: en /etc/xdg manda la del tema de Plasma.
+[[ -e ~/.config/ksplashrc ]] || printf '[KSplash]\nTheme=studioav\n' > ~/.config/ksplashrc
+# Lo que quede de una sesión que se cayó: con ello en marcha, la nueva se queda en negro. Primero,
+# lo que quedara en cola: si no, Plasma arranca sin pantalla, falla tres veces y systemd ya no lo vuelve a abrir.
+systemctl --user cancel 2>/dev/null
+systemctl --user stop graphical-session.target graphical-session-pre.target 'plasma-*' 'app-*@autostart.service' \
+    'xdg-desktop-portal*' 2>/dev/null
+systemctl --user reset-failed 2>/dev/null
+exec startplasma-wayland

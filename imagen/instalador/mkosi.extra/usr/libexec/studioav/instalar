@@ -1,15 +1,16 @@
 #!/bin/bash
-# Instala StudioAV-OS (studioav-os.studioav del USB o DVD) en el disco que se elija y deja
-# configuradas la red y la contraseña de root. Antes de nada enseña si el hardware sirve, y se puede
+# El instalador en modo texto, de reserva: sale si la ventana (ventana) no puede abrirse, o si se elige
+# en el menú de la ISO. Instala StudioAV-OS en el disco que se elija y deja configuradas la red y la
+# contraseña de root. Antes de nada enseña si el hardware sirve, y se puede
 # apagar ahí sin haber tocado el disco. Primero pregunta todo; después graba sin parar.
 # Si el disco ya tiene StudioAV-OS, puede actualizarlo sin tocar nada de lo suyo.
 set -uo pipefail
 . /usr/libexec/studioav/sistema.sh
 . /usr/libexec/studioav/hardware.sh
+. /usr/libexec/studioav/grabar.sh
 # Letra grande, para leerla desde lejos.
 setfont -C /dev/tty1 Lat15-TerminusBold32x16 2>/dev/null
 
-LABEL=STUDIOAV
 # Tamaño y modelo de un disco: «32G» o «500G, Samsung SSD 870».
 describir() { local m; m=$(lsblk -dno MODEL "$1" | xargs); echo "$(lsblk -dno SIZE "$1" | xargs)${m:+, $m}"; }
 title() { clear; printf '\n   \e[1;96mStudioAV-OS\e[0m — instalación\n\n'; }
@@ -30,14 +31,8 @@ ipv4() {
 # --- El medio de instalación ------------------------------------------------------------------
 title
 echo "   Buscando el medio de instalación..."
-for _ in $(seq 30); do [[ -e /dev/disk/by-label/$LABEL ]] && break; sleep 1; done
-medio=$(readlink -f /dev/disk/by-label/$LABEL 2>/dev/null)
-[[ -n $medio ]] || otra_vez "No encuentro el USB o DVD de instalación"
-mkdir -p /run/medio
-mountpoint -q /run/medio || mount -o ro "$medio" /run/medio || otra_vez "No se puede leer el medio"
-paquete=/run/medio/studioav-os.studioav
-abrir_paquete "$paquete" || otra_vez "El medio de instalación está dañado"
-version=$VERSION
+abrir_medio || otra_vez "$FALLO"
+version=$VERSION paquete=$PAQUETE medio=$MEDIO
 
 # --- El equipo --------------------------------------------------------------------------------
 # Antes de borrar nada: con una gráfica que no sirve, la instalación no valdría para nada.
@@ -74,10 +69,7 @@ while :; do
 done
 
 # --- 1. Disco ---------------------------------------------------------------------------------
-# El disco del propio medio no se ofrece.
-medio_disco=$(lsblk -no PKNAME "$medio" 2>/dev/null | head -1)
-[[ -n $medio_disco ]] || medio_disco=$(basename "$medio")
-mapfile -t discos < <(lsblk -dnpo NAME,TYPE | awk '$2=="disk"{print $1}' | grep -v "/$medio_disco\$" | grep -vE "/dev/(zram|loop|ram)")
+mapfile -t discos < <(listar_discos)
 title
 echo "   Versión: $version"
 echo
@@ -102,22 +94,8 @@ terminar() {
 }
 
 # --- Actualizar -------------------------------------------------------------------------------
-if [[ $(etiqueta "$(particion "$disco" 4)") == studioav-datos ]]; then
-    v2=$(etiqueta "$(particion "$disco" 2)"); v2=${v2#studioav_}
-    v3=$(etiqueta "$(particion "$disco" 3)"); v3=${v3#studioav_}
-    mkdir -p /run/efi
-    mountpoint -q /run/efi || mount "$(particion "$disco" 1)" /run/efi || otra_vez "No se puede abrir la partición de arranque"
-    # La nueva va en su propia ranura (repararla), en la vacía, sobre una que no ha llegado a
-    # arrancar bien o sobre la más antigua: nunca sobre la única que funciona.
-    if [[ $v2 == "$version" ]]; then ranura=2 queda=$v3
-    elif [[ $v3 == "$version" ]]; then ranura=3 queda=$v2
-    elif [[ $v2 == _empty ]]; then ranura=2 queda=$v3
-    elif [[ $v3 == _empty ]]; then ranura=3 queda=$v2
-    elif ! confirmada /run/efi "$v2"; then ranura=2 queda=$v3
-    elif ! confirmada /run/efi "$v3"; then ranura=3 queda=$v2
-    elif mas_nueva "$v2" "$v3"; then ranura=3 queda=$v2
-    else ranura=2 queda=$v3; fi
-    [[ $queda == _empty ]] && queda=""
+if elegir_ranura "$disco"; then
+    queda=$QUEDA
     title
     echo "   Este disco ya tiene StudioAV-OS ${queda:-$version}."
     echo
@@ -126,18 +104,10 @@ if [[ $(etiqueta "$(particion "$disco" 4)") == studioav-datos ]]; then
     echo
     read -rp "   Número: " n
     if [[ $n == 1 ]]; then
-        [[ -z $queda ]] || ! confirmada /run/efi "$queda" || mas_nueva "$version" "$queda" || otra_vez "El equipo tiene una versión más nueva, la $queda"
         title
         echo "   Actualizando $disco a la $version..."
         echo
-        for f in /run/efi/EFI/Linux/*; do
-            [[ -n $queda && ( $f == "/run/efi/EFI/Linux/studioav_$queda.efi" || $f == "/run/efi/EFI/Linux/studioav_$queda+"*.efi ) ]] || rm -f "$f"
-        done
-        escribir_raiz "$paquete" "$disco" $ranura || otra_vez "Error al grabar el disco"
-        # Con tres intentos si hay otra versión a la que volver.
-        escribir_efi "$paquete" /run/efi "${queda:++3}" || otra_vez "Error al preparar el arranque"
-        olvidar_eleccion
-        umount /run/efi
+        actualizar_disco "$disco" || otra_vez "$FALLO"
         title
         echo "   StudioAV-OS está actualizado a la $version, con todo lo que tenía."
         echo
@@ -147,13 +117,7 @@ if [[ $(etiqueta "$(particion "$disco" 4)") == studioav-datos ]]; then
     [[ $n == 2 ]] || exit 1
 fi
 
-# Con dos discos de StudioAV-OS, el arranque podría coger las particiones del otro.
-for d in "${discos[@]}"; do
-    [[ $d != "$disco" ]] && lsblk -lno PARTLABEL "$d" | grep -qx studioav-datos &&
-        otra_vez "El disco $d ya tiene StudioAV-OS: quítalo del equipo antes de instalar en otro"
-done
-tamano=$(blockdev --getsize64 "$disco")
-(( tamano >= 24 * 1000000000 )) || otra_vez "El disco es demasiado pequeño: hacen falta 24 GB o más"
+pega=$(pega_del_disco "$disco"); [[ -z $pega ]] || otra_vez "$pega"
 
 # --- 2. Red -----------------------------------------------------------------------------------
 # Tarjetas por cable del propio equipo (sin wifi ni interfaces virtuales).
@@ -244,58 +208,9 @@ read -rp "   Escribe SI para continuar: " ok
 title
 echo "   Instalando en $disco..."
 echo
-repartir_disco "$disco" || otra_vez "No se puede preparar el disco"
-escribir_raiz "$paquete" "$disco" 2 || otra_vez "Error al grabar el disco"
-mkdir -p /run/efi
-mount "$(particion "$disco" 1)" /run/efi || otra_vez "No se puede abrir la partición de arranque"
-mkdir -p /run/efi/EFI/{BOOT,systemd,Linux} /run/efi/loader
-cp /usr/lib/systemd/boot/efi/systemd-bootx64.efi /run/efi/EFI/BOOT/BOOTX64.EFI &&
-    cp /usr/lib/systemd/boot/efi/systemd-bootx64.efi /run/efi/EFI/systemd/ &&
-    echo "timeout 0" > /run/efi/loader/loader.conf &&
-    escribir_efi "$paquete" /run/efi "" || otra_vez "Error al preparar el arranque"
-olvidar_eleccion
-umount /run/efi
-
-# --- Configurar el sistema instalado ----------------------------------------------------------
-echo
-echo "   Configurando..."
-# El sistema es de solo lectura: lo de este equipo va en su partición de datos, por encima de
-# /etc, como lo montará él al arrancar (montar-datos).
-s=/run/sistema
-mkdir -p $s /run/datos
-mount -t erofs -o ro "$(particion "$disco" 2)" $s && mount "$(particion "$disco" 4)" /run/datos &&
-    mkdir -p /run/datos/etc/capa /run/datos/etc/trabajo &&
-    mount -t overlay -o lowerdir=$s/etc,upperdir=/run/datos/etc/capa,workdir=/run/datos/etc/trabajo etc $s/etc ||
-    otra_vez "No se puede abrir el sistema instalado"
-
-if [[ -n $tarjeta ]]; then
-    # Va por delante de la de DHCP (80-cable.network) y se reconoce por la MAC, que no cambia.
-    {
-        echo "# IP fija, puesta al instalar."
-        echo "[Match]"
-        echo "MACAddress=$mac"
-        echo
-        echo "[Network]"
-        echo "Address=$direccion"
-        [[ -n $puerta ]] && echo "Gateway=$puerta"
-        [[ -n $dns ]] && echo "DNS=$dns"
-        echo "LinkLocalAddressing=no"
-    } > $s/etc/systemd/network/10-studioav.network
-fi
-
-if [[ -n $clave ]]; then
-    printf 'root:%s\n' "$clave" | chroot $s chpasswd || otra_vez "No se puede poner la contraseña"
-    mkdir -p $s/etc/ssh/sshd_config.d
-    printf '# Puesto al instalar: root entra por SSH con su contraseña.\nPermitRootLogin yes\n' \
-        > $s/etc/ssh/sshd_config.d/10-studioav.conf
-    chroot $s systemctl enable ssh.service >/dev/null 2>&1
-else
-    chroot $s passwd -l root >/dev/null 2>&1
-    chroot $s systemctl disable ssh.service ssh.socket >/dev/null 2>&1
-fi
-unset clave clave2
-sync
-umount $s/etc /run/datos $s
+NOMBRE="" CLAVE=$clave MAC=$mac DIRECCION=$direccion PUERTA=$puerta DNS=$dns
+instalar_disco "$disco" || otra_vez "$FALLO"
+unset clave clave2 CLAVE
 
 title
 echo "   StudioAV-OS está instalado."

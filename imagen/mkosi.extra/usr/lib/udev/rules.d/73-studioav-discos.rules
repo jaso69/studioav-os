@@ -1,0 +1,2 @@
+# Las particiones del sistema no salen en el gestor de ficheros, ni se pueden montar desde él.
+SUBSYSTEM=="block", ENV{ID_PART_ENTRY_NAME}=="studioav*", ENV{UDISKS_IGNORE}="1"

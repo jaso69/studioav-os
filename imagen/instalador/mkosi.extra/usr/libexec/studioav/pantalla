@@ -1,0 +1,15 @@
+#!/bin/bash
+# Abre la ventana del instalador sobre labwc, dibujada con el procesador: así vale para cualquier
+# gráfica, también las que StudioAV-OS no admite. Si no llega a verse, sale con error y entra el
+# instalador en modo texto (studioav-instalar-texto.service).
+export XDG_RUNTIME_DIR=/run/instalador STUDIOAV_ABIERTA=/run/instalador/abierta
+export WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1 LIBSEAT_BACKEND=seatd
+export GSK_RENDERER=cairo GTK_A11Y=none GDK_DEBUG=no-portals GSETTINGS_BACKEND=memory
+export XKB_DEFAULT_LAYOUT=es XCURSOR_THEME=Adwaita XCURSOR_SIZE=24 LANG=C.UTF-8 HOME=/root
+mkdir -p -m 700 $XDG_RUNTIME_DIR
+for _ in 1 2 3; do
+    rm -f $STUDIOAV_ABIERTA
+    labwc -C /usr/share/studioav/labwc -S /usr/libexec/studioav/ventana-escala
+    [[ -e $STUDIOAV_ABIERTA ]] || exit 1
+done
+exit 1

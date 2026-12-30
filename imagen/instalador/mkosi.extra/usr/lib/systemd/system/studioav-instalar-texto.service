@@ -1,0 +1,17 @@
+[Unit]
+Description=Instalar StudioAV-OS, en modo texto
+After=systemd-udev-settle.service systemd-vconsole-setup.service
+Wants=systemd-udev-settle.service
+
+[Service]
+Type=idle
+ExecStart=/usr/libexec/studioav/instalar
+StandardInput=tty
+StandardOutput=tty
+StandardError=tty
+TTYPath=/dev/tty1
+TTYReset=yes
+TTYVHangup=yes
+Restart=always
+RestartSec=1
+

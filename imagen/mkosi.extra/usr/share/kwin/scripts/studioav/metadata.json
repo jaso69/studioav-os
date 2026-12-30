@@ -1,0 +1,6 @@
+{
+    "KPackageStructure": "KWin/Script",
+    "KPlugin": { "Id": "studioav", "Name": "Ventanas en el monitor principal", "Description": "Las ventanas se abren en el monitor principal, nunca en los del público", "License": "MIT", "Version": "1.0" },
+    "X-Plasma-API": "javascript",
+    "X-Plasma-MainScript": "code/main.js"
+}

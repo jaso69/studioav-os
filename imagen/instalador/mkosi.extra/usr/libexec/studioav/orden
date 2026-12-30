@@ -1,0 +1,40 @@
+#!/bin/bash
+# Lo que la ventana del instalador le pide al sistema. Contesta en líneas separadas por tabuladores.
+#   orden mirar                  versión, hardware, discos y tarjetas de red
+#   orden instalar|actualizar DISCO   (instalar: NOMBRE, CLAVE, MAC… en el entorno)
+set -uo pipefail
+export LC_ALL=C.UTF-8
+paso() { printf 'paso\t%s\n' "$1"; }
+cd /usr/libexec/studioav && . ./sistema.sh && . ./hardware.sh && . ./grabar.sh
+linea_hardware() { printf 'equipo\t%s\t%s\t%s\n' "$(xargs <<<"$1")" "$2" "$3"; }
+mal() { printf 'error\t%s\n' "$FALLO"; exit 1; }
+
+abrir_medio || mal
+case $1 in
+    mirar)
+        printf 'version\t%s\n' "$VERSION"
+        montar_sistema "$PAQUETE" /run/revisar
+        revisar_hardware /run/revisar
+        umount /run/revisar 2>/dev/null
+        printf 'graficas\t%s\t%s\n' $GRAFICAS_BIEN $GRAFICAS_MAL
+        for d in $(listar_discos); do
+            tiene=""
+            # QUEDA: la versión que hay, si no es esta misma.
+            if elegir_ranura "$d"; then tiene=${QUEDA:-$VERSION}; umount /run/efi; fi
+            printf 'disco\t%s\t%s\t%s\t%s\t%s\n' "$d" "$(blockdev --getsize64 "$d")" "$(lsblk -dno MODEL "$d" | xargs)" "$tiene" "$(pega_del_disco "$d")"
+        done
+        # Tarjetas por cable del propio equipo.
+        tarjetas=()
+        for t in /sys/class/net/*; do
+            [[ -e $t/device && ! -e $t/wireless ]] || continue
+            ip link set "${t##*/}" up 2>/dev/null
+            tarjetas+=("$t")
+        done
+        (( ${#tarjetas[@]} )) && sleep 3   # que dé tiempo a ver cuáles tienen cable
+        for t in "${tarjetas[@]}"; do
+            printf 'red\t%s\t%s\t%s\n' "${t##*/}" "$(<"$t/address")" "$(cat "$t/carrier" 2>/dev/null)"
+        done ;;
+    instalar) printf 'bytes\t%s\n' "$RAIZ_BYTES"; instalar_disco "$2" || mal ;;
+    actualizar) printf 'bytes\t%s\n' "$RAIZ_BYTES"; actualizar_disco "$2" || mal ;;
+esac
+echo listo
