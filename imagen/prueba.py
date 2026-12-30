@@ -238,7 +238,7 @@ base64 -d <<X | tar -C / -xz && systemctl daemon-reload && systemctl --user -M o
     elif a[0] == "cortar":
         qmp("quit")
     elif a[0] == "apagar":
-        qmp("system_powerdown")
+        ssh("systemctl poweroff")  # el botón del equipo no apaga con un toque
         for _ in range(60):
             if not viva():
                 return
