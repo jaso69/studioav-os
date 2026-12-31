@@ -16,8 +16,8 @@ PAGINA = AQUI.parent / "web/codigo/index.html"
 GITHUB = "https://github.com/jaso69/"
 # Los nuestros: nombre, versión y su código en esa versión.
 NUESTROS = {
-    "pixelswitch": ("PixelSwitch 4K", "0.16.0", GITHUB + "PixelSwitch-4K/tree/v0.16.0"),
-    "candela": ("Candela", "0.1.0", GITHUB + "candela/tree/9663617"),
+    "pixelswitch": ("PixelSwitch 4K", "0.17.0", GITHUB + "PixelSwitch-4K/tree/v0.17.0"),
+    "candela": ("Candela", "0.3.1", GITHUB + "candela/tree/v0.3.1"),
     "patchred": ("PatchRed", "0.1.1", GITHUB + "dante-linux/tree/70ff3d0"),
     "regidor": ("Regidor", "0.13.0", GITHUB + "regidor/tree/v0.13.0"),
 }

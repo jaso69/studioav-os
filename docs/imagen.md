@@ -214,3 +214,6 @@ Regidor, probado en máquina virtual el 31 de diciembre de 2026 con la 0.6.0:
   maneja un monitor y una cámara simulados. Al reiniciar arranca solo, con lo que se había configurado.
 - Actualización de la 0.5.2: aparecen su icono y sus cuentas de sistema, y no vuelve un icono que se había quitado.
 - Sin `xdg-desktop-portal-gtk`, su ventana salía en blanco: los programas GTK recibían una escala de letra de 0.
+
+La 0.6.1 lleva PixelSwitch 0.17.0 y Candela 0.3.1. Probada en máquina virtual el mismo día: instalación desde cero, y
+actualización de la 0.6.0 conservando las entradas, los rótulos y un preset de PixelSwitch y un espectáculo de Candela.
