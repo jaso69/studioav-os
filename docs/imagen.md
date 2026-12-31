@@ -93,8 +93,11 @@ equipo: sin ella funciona en modo DEMO.
 | Candela | Interfaces DMX por USB (grupo `dialout`), MIDI (grupo `audio`) |
 | PatchRed | Solo la red |
 | RPG-Wall | Chromium para las páginas web y Remmina para los escritorios remotos |
+| Regidor | El puerto 80, para las tablets, y RS-232 (grupo `dialout`) |
 
-Todos corren con la cuenta `operador`, sin contraseña ni permisos de administrador. Lo suyo queda en su carpeta, en la
+Todos corren con la cuenta `operador`, sin contraseña ni permisos de administrador. Regidor es, además, tres servicios del
+sistema con sus propias cuentas. Viene apagado (`00-studioav.preset`): se enciende al abrirlo por primera vez y desde
+entonces arranca con el equipo, aunque nadie abra su ventana. Lo suyo queda en su carpeta, en la
 partición de datos, y las actualizaciones no lo tocan.
 
 **Chromium** sale del repositorio de Linux Mint, porque en Ubuntu es un *snap*. `mkosi.sandbox/` limita ese
@@ -102,7 +105,7 @@ repositorio a ese paquete. Huella de su clave: `302F 0738 F465 C153 5761 F965 A6
 
 ## El escritorio
 
-Al encender sale el escritorio, KDE Plasma, sin pedir contraseña. Los cuatro programas están en el escritorio, en la
+Al encender sale el escritorio, KDE Plasma, sin pedir contraseña. Los cinco programas están en el escritorio, en la
 barra y al abrir el menú. También hay gestor de ficheros, navegador, visor de PDF y de fotos, reproductor de vídeo y
 las Preferencias del sistema, donde se cambian los monitores, el sonido y la red.
 
@@ -204,3 +207,10 @@ La ventana de actualización, probada en máquina virtual el mismo día con la 0
   desde la ventana, versión nueva confirmada y vuelta a la anterior.
 - Archivo dañado, archivo falso, versión repetida y USB quitado a mitad: lo explica y el equipo sigue con su versión.
 - No se deja cerrar a mitad.
+
+Regidor, probado en máquina virtual el 31 de diciembre de 2026 con la 0.6.0:
+
+- Instalación desde cero: viene apagado y se abre desde su icono, sin contraseña. Un mando abierto desde fuera de la máquina
+  maneja un monitor y una cámara simulados. Al reiniciar arranca solo, con lo que se había configurado.
+- Actualización de la 0.5.2: aparecen su icono y sus cuentas de sistema, y no vuelve un icono que se había quitado.
+- Sin `xdg-desktop-portal-gtk`, su ventana salía en blanco: los programas GTK recibían una escala de letra de 0.

@@ -14,9 +14,8 @@ sobre Ubuntu 26.04 LTS.
 | [PixelSwitch 4K](https://github.com/jaso69/PixelSwitch-4K) | Mesa de mezclas de vídeo |
 | [Candela](https://github.com/jaso69/candela) | Mesa de luces DMX |
 | [PatchRed](https://github.com/jaso69/dante-linux) | Matriz para redes de audio Dante |
+| [Regidor](https://github.com/jaso69/regidor) | Control de sala desde una tablet |
 | [RPG-Wall](https://www.rpg-wall.eu/) | Control de videowall, con licencia propia |
-
-En desarrollo: **Regidor**, control de sala desde una tablet.
 
 ## El sistema
 

@@ -25,7 +25,7 @@ P = AQUI + "/mkosi.output/prueba"
 QMP, DISCO, VARS = P + "/qmp", P + "/disco.qcow2", P + "/efivars.fd"
 CLAVE = "prueba2026"  # solo de la máquina virtual
 OVMF = "/usr/share/edk2/ovmf/"
-PUERTO = "2223"
+PUERTO, WEB = "2223", "2280"  # SSH, y los mandos de Regidor
 VNC = P + "/vnc"
 DOS = os.environ.get("MONITORES") == "2"
 
@@ -73,7 +73,7 @@ def lanzar(iso=None, extra=()):
                     "-vga", "none", "-device", "virtio-vga,id=gpu0,max_outputs=2", "-display", "none",
                     *(["-vnc", f"unix:{VNC},display=gpu0,head=1"] if DOS else []),
                     "-device", "usb-tablet,bus=usb.0",
-                    "-nic", f"user,model=virtio-net-pci,hostfwd=tcp:127.0.0.1:{PUERTO}-:22",
+                    "-nic", f"user,model=virtio-net-pci,hostfwd=tcp:127.0.0.1:{PUERTO}-:22,hostfwd=tcp:127.0.0.1:{WEB}-:80",
                     "-qmp", f"unix:{QMP},server,nowait", "-daemonize", *extra], check=True)
     if DOS:
         segundo_monitor()

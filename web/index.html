@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>StudioAV-OS · Linux para auditorios y centros de control</title>
-<meta name="description" content="Una distribución de Linux para auditorios y centros de control: mesa de vídeo, luces, audio en red y videowall en un mismo equipo. En desarrollo.">
+<meta name="description" content="Una distribución de Linux para auditorios y centros de control: mesa de vídeo, luces, audio en red, videowall y control de sala en un mismo equipo. En desarrollo.">
 <meta property="og:title" content="StudioAV-OS">
 <meta property="og:description" content="Linux para auditorios y centros de control. En desarrollo.">
 <meta property="og:type" content="website">
@@ -53,19 +53,19 @@
     <div class="ficha"><h3>RPG-Wall</h3><p class="que">Control de videowall</p><p>Cámaras, capturadoras, páginas web, documentos y escritorios remotos. Se colocan arrastrándolos, con la imagen real de cada pantalla.</p><dl><div><dt>Pantallas</dt><dd>Varios monitores desde un PC</dd></div><div><dt>Disposición</dt><dd>Layouts guardados, a un clic</dd></div><div><dt>Licencia</dt><dd>Propia, una por equipo</dd></div></dl><p><a href="https://www.rpg-wall.eu/">rpg-wall.eu</a></p></div>
   </article>
   <p class="nota">Capturas reales de los programas, con contenido de demostración.</p>
-  <p class="nota">Los tres programas libres se desarrollan en abierto: pruébalos con tus equipos y cuéntanos en GitHub qué falla.</p>
-</section>
+  </section>
 
 <section id="regidor" class="regidor">
   <div class="banda">
     <div class="ficha">
-      <p class="estado">En desarrollo</p>
       <h2>Regidor</h2><p class="que">Control de sala desde una tablet</p>
-      <p>Proyectores, pantallas, sonido, cámaras y luces en un solo mando, que se dibuja a medida y se abre en el navegador.</p>
-      <dl><div><dt>Alta</dt><dd>Por catálogo o con sus comandos, sin programar</dd></div><div><dt>Escenas</dt><dd>«Encender sala» lanza varios equipos y avisa si alguno falla</dd></div><div><dt>Protocolos</dt><dd>PJLink, Philips SICP, X32/M32, TCP, RS-232 y DALI por pasarela</dd></div></dl>
+      <p>Proyectores, pantallas, sonido, cámaras y luces en un solo mando. Se crea solo con los equipos de la sala, se ajusta a medida y se abre en una tablet Android, con su aplicación, o en cualquier navegador.</p>
+      <dl><div><dt>Respuesta</dt><dd>Cada botón se ilumina cuando el equipo confirma la orden</dd></div><div><dt>Escenas</dt><dd>«Encender sala» lanza varios equipos y dice cuál falta</dd></div><div><dt>Imagen</dt><dd>PJLink, Philips, Samsung, LG, NovaStar, Extron, Kramer y cámaras Canon y AVer</dd></div><div><dt>Sonido y luz</dt><dd>Midas, Behringer, Q-SYS, Biamp Tesira, DALI y Casambi</dd></div><div><dt>Otros</dt><dd>Con sus comandos, por TCP o RS-232</dd></div><div><dt>Licencia</dt><dd>GPL-3.0, software libre</dd></div></dl>
+      <p><a href="https://github.com/jaso69/regidor">Código en GitHub</a></p>
     </div>
-    <a class="cap tablet" href="capturas/regidor.webp"><img src="capturas/regidor.webp" alt="Mando de una sala de reuniones: proyector, monitor, cámara PTZ, luz y volumen" width="1254" height="784" loading="lazy"></a>
+    <a class="cap tablet" href="capturas/regidor.webp"><img src="capturas/regidor.webp" alt="Mando de una sala de reuniones: cámara PTZ con presets, monitor con volumen y cuatro zonas de luz, con los botones de lo que está encendido iluminados" width="1280" height="800" loading="lazy"></a>
   </div>
+  <p class="banda nota">Los cuatro programas libres se desarrollan en abierto: pruébalos con tus equipos y cuéntanos en GitHub qué falla.</p>
 </section>
 
 <section id="sistema" class="banda partida">
@@ -82,7 +82,7 @@
   <div><h2>Estado del proyecto</h2><p class="suave">La base, los programas y el escritorio ya funcionan en máquina virtual, y falta probarlos en equipos reales. No hay fecha de salida; la descarga aparecerá aquí.</p></div>
   <ol>
     <li><b>Base</b><span>Imagen e instalador gráfico</span><em>Hecho</em></li>
-    <li><b>Programas</b><span>Los cuatro, con sus permisos USB</span><em>Hecho</em></li>
+    <li><b>Programas</b><span>Los cinco, con sus permisos USB</span><em>Hecho</em></li>
     <li><b>Escritorio</b><span>Programas, monitores, sonido y red</span><em>Hecho</em></li>
     <li><b>Ajustes</b><span>Red, hora, sonido, copias y apagado</span></li>
     <li><b>Actualización</b><span>Desde un USB, firmada y con vuelta atrás</span><em>Hecho</em></li>

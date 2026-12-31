@@ -5,13 +5,15 @@
 # no pregunte si se fía de ellos.
 marca=~/.config/studioav/iconos
 mkdir -p ~/Escritorio ~/.config/studioav
-for p in pixelswitch candela patchred videowall; do
+# En la marca, los que ya se han puesto. Hasta la 0.5.2 estaba vacía, y eran cuatro.
+[[ ! -e $marca || -s $marca ]] || printf '%s\n' pixelswitch candela patchred videowall > $marca
+for p in pixelswitch candela patchred videowall io.github.jaso69.regidor; do
     icono=~/Escritorio/$p.desktop
-    if [[ ! -e $marca || -e $icono ]]; then
+    if [[ -e $icono ]] || ! grep -qxF "$p" $marca 2>/dev/null; then
         install -m 755 /usr/share/applications/$p.desktop "$icono"
     fi
+    grep -qxF "$p" $marca 2>/dev/null || echo "$p" >> $marca
 done
-touch $marca
 # La pantalla de carga con nuestro nombre: en /etc/xdg manda la del tema de Plasma.
 [[ -e ~/.config/ksplashrc ]] || printf '[KSplash]\nTheme=studioav\n' > ~/.config/ksplashrc
 # Lo que quede de una sesión que se cayó: con ello en marcha, la nueva se queda en negro. Primero,
