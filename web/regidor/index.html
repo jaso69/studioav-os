@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="es">
+<!-- La hace paginas/generar.py: los cambios, en paginas/programas.py -->
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Regidor · Control de sala desde una tablet para Linux</title>
+<meta name="description" content="Control de sala desde una tablet: proyectores, pantallas, sonido, cámaras y luces en un solo mando hecho a medida, con un equipo Linux. Libre y gratuito.">
+<meta property="og:title" content="Regidor">
+<meta property="og:description" content="Control de sala desde una tablet: proyectores, pantallas, sonido, cámaras y luces en un solo mando hecho a medida, con un equipo Linux. Libre y gratuito.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://studioav-os.com/regidor/">
+<link rel="canonical" href="https://studioav-os.com/regidor/">
+<meta name="theme-color" content="#0c0d0f">
+<link rel="icon" href="/iconos/studioav-os.svg" type="image/svg+xml">
+<link rel="preload" href="/fuentes/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/estilos.css">
+</head>
+<body>
+<a class="saltar" href="#contenido">Saltar al contenido</a>
+<header class="banda">
+  <a class="marca" href="/"><img src="/iconos/studioav-os.svg" alt="" width="30" height="30">StudioAV-OS</a>
+  <nav aria-label="Principal"><a href="#funciones">Qué hace</a><a href="#detalles">Detalles</a><a href="#descargar">Descargar</a><a href="/#programas">Programas</a></nav>
+</header>
+
+<main id="contenido">
+<section class="banda portada">
+  <div><h1>Regidor</h1><p class="lema">Control de sala desde una tablet</p></div>
+  <div>
+    <p>Proyectores, pantallas, sonido, cámaras y luces en un solo mando. Se crea solo con los equipos de la sala, se ajusta a medida y se abre en las tablets.</p>
+    <p class="botones"><a class="boton" href="https://github.com/jaso69/regidor/releases/download/v0.13.0/regidor_0.13.0_amd64.deb" aria-label="Descargar Regidor para Ubuntu, .deb, 8,1 MB">Descargar para Ubuntu<small>.deb · 8,1 MB</small></a><a class="boton" href="https://github.com/jaso69/regidor/releases/download/v0.13.0/regidor-0.13.0-1.x86_64.rpm" aria-label="Descargar Regidor para Fedora, .rpm, 8,8 MB">Descargar para Fedora<small>.rpm · 8,8 MB</small></a></p>
+    <p class="menor">Versión 0.13.0. Software libre y gratuito.</p>
+  </div>
+</section>
+<div class="banda"><a class="cap tablet" href="/capturas/regidor.webp"><img src="/capturas/regidor.webp" alt="Mando de una sala de reuniones: proyector, monitor, cámara PTZ, luz y volumen" width="1254" height="784" fetchpriority="high"></a></div>
+
+<section id="funciones" class="banda programas funciones">
+<article><a class="cap tablet" href="/capturas/regidor-tablet.webp"><img src="/capturas/regidor-tablet.webp" alt="Mando con los botones de lo que está encendido iluminados: monitor, HDMI 1, cámara y preset 1" width="1280" height="800" loading="lazy"></a><div class="ficha"><h2>Se ve lo que está encendido</h2><p>Cada botón se ilumina cuando el equipo confirma la orden, no al pulsarlo. Si alguien enciende el monitor con su mando, también se ve.</p><p>«Encender sala» lanza varios equipos seguidos y dice cuál falta.</p></div></article>
+<article><a class="cap" href="/capturas/regidor-equipos.webp"><img src="/capturas/regidor-equipos.webp" alt="Alta de una pasarela de luces: Regidor ha leído sus grupos y luminarias, con sus nombres" width="648" height="540" loading="lazy"></a><div class="ficha"><h2>Los equipos, por catálogo</h2><p>Se elige marca y modelo y se marca lo que se va a manejar. «Leer del equipo» trae los canales y sus nombres de las mesas, matrices y pasarelas que lo permiten.</p><p>Lo que no está en el catálogo se añade con sus comandos, por TCP o RS-232.</p></div></article>
+<article><a class="cap" href="/capturas/regidor-disenador.webp"><img src="/capturas/regidor-disenador.webp" alt="Diseñador de mandos: un botón elegido, con los pasos de la macro que lanza" width="1280" height="800" loading="lazy"></a><div class="ficha"><h2>El mando sale ya hecho</h2><p>Con un nombre, Regidor crea el mando con los botones de los equipos. Después se mueven, se cambian de icono o de función y se añaden páginas.</p><p>Se ajusta a cada pantalla, de pie o apaisada, y también al móvil.</p></div></article>
+<article><a class="cap" href="/capturas/regidor-tablets.webp"><img src="/capturas/regidor-tablets.webp" alt="Página Tablets: el código QR para conectar una tablet nueva" width="1280" height="620" loading="lazy"></a><div class="ficha"><h2>Una tablet se conecta con un QR</h2><p>Se apunta con su cámara una sola vez, y después entra sola, también tras un corte de luz.</p><p>En las Android se instala ahí mismo la aplicación, a pantalla completa. En las demás, el navegador.</p></div></article>
+<p class="nota">Capturas reales del programa, con contenido de demostración.</p>
+</section>
+
+<section id="detalles" class="banda partida">
+  <div><h2>En detalle</h2></div>
+  <dl class="lista"><div><dt>Imagen</dt><dd>PJLink, Philips, Samsung, LG, NovaStar, Extron y Kramer</dd></div><div><dt>Cámaras</dt><dd>Canon y AVer, con movimiento, zoom y presets</dd></div><div><dt>Sonido</dt><dd>Midas, Behringer, Q-SYS y Biamp Tesira</dd></div><div><dt>Luz</dt><dd>DALI, con pasarela Lunatone, y Casambi, con pasarela Lithernet</dd></div><div><dt>Macros</dt><dd>Varios equipos con un botón, con sus esperas</dd></div><div><dt>Copia</dt><dd>Un fichero con todo lo de la sala, para volver atrás o pasarla a otro ordenador</dd></div><div><dt>Arranque</dt><dd>Se enciende con el equipo y sigue en marcha con la ventana cerrada</dd></div><div><dt>Red</dt><dd>Funciona sin internet, dentro de la red de la sala</dd></div></dl>
+</section>
+
+<section id="descargar" class="regidor"><div class="banda descarga">
+  <div><h2>Descargar Regidor</h2><p class="suave">Versión 0.13.0, para equipos de 64 bits (x86_64).</p><p class="botones"><a class="boton" href="https://github.com/jaso69/regidor/releases/download/v0.13.0/regidor_0.13.0_amd64.deb" aria-label="Descargar Regidor para Ubuntu, .deb, 8,1 MB">Descargar para Ubuntu<small>.deb · 8,1 MB</small></a><a class="boton" href="https://github.com/jaso69/regidor/releases/download/v0.13.0/regidor-0.13.0-1.x86_64.rpm" aria-label="Descargar Regidor para Fedora, .rpm, 8,8 MB">Descargar para Fedora<small>.rpm · 8,8 MB</small></a></p></div>
+  <div>
+    <dl class="lista"><div><dt>Ubuntu</dt><dd>24.04 o posterior</dd></div><div><dt>Fedora</dt><dd>44 o posterior</dd></div><div><dt>Tablets</dt><dd>Android 7 o posterior con la aplicación, que instala el propio Regidor, o cualquiera con navegador</dd></div></dl>
+    <p>Abre el fichero descargado con doble clic, o instálalo desde el terminal:</p>
+    <pre><code>sudo apt install ~/Descargas/regidor_0.13.0_amd64.deb</code></pre>
+    <pre><code>sudo dnf install ~/Descargas/regidor-0.13.0-1.x86_64.rpm</code></pre>
+    <p>En desarrollo: todavía no se ha probado con los equipos de una sala real.</p><p>En Fedora, para que lleguen las tablets hay que abrir el cortafuegos:</p><pre><code>sudo firewall-cmd --permanent --add-service=http &amp;&amp; sudo firewall-cmd --reload</code></pre><p>No va cifrado: es para la red de la sala, no para internet.</p>
+    <p>Licencia GPL-3.0. <a href="https://github.com/jaso69/regidor">Código fuente</a> · <a href="https://github.com/jaso69/regidor/issues">Avisar de un fallo</a></p>
+  </div>
+</div></section>
+<nav class="banda otros" aria-label="Otros programas"><span>Otros programas</span><a href="/pixelswitch/">PixelSwitch 4K</a><a href="/candela/">Candela</a><a href="/patchred/">PatchRed</a><a href="https://www.rpg-wall.eu/">RPG-Wall</a></nav>
+</main>
+
+<footer class="banda">
+  <div><p class="correo"><a href="mailto:info@studioav-os.com">info@studioav-os.com</a></p><p><a href="/codigo/">Código fuente y licencias</a></p></div>
+  <p>Proyecto independiente, sin relación con los fabricantes de los equipos que maneja. Las demás marcas son de sus dueños.</p>
+</footer>
+</body>
+</html>
