@@ -217,3 +217,7 @@ Regidor, probado en máquina virtual el 31 de diciembre de 2026 con la 0.6.0:
 
 La 0.6.1 lleva PixelSwitch 0.17.0 y Candela 0.3.1. Probada en máquina virtual el mismo día: instalación desde cero, y
 actualización de la 0.6.0 conservando las entradas, los rótulos y un preset de PixelSwitch y un espectáculo de Candela.
+
+La 0.6.2 lleva Regidor 0.18.0, con la matriz entera. Probada en máquina virtual el 1 de enero de 2027: instalación desde
+cero, abriendo todos los programas menos RPG-Wall, y actualización de la 0.6.1 conservando los equipos, un mando y su tablet
+ya conectada. El mando, hecho con un botón por cruce, se pasa a matriz y maneja una Kramer de 16×16 simulada.
