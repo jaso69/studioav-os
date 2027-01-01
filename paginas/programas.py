@@ -2,7 +2,7 @@
 
 PROGRAMAS = [
     dict(
-        id="pixelswitch", repo="PixelSwitch-4K", nombre="PixelSwitch 4K", que="Mesa de mezclas de vídeo",
+        id="pixelswitch", repo="PixelSwitch-4K", dos_idiomas=True, nombre="PixelSwitch 4K", que="Mesa de mezclas de vídeo",
         resumen="Mesa de mezclas de vídeo para Linux: ocho entradas, programa y previo, PiP con croma, rótulos, sonido, grabación en MP4 y emisión en directo. Libre y gratuita.",
         entrada="Un mezclador de vídeo completo en un PC: ocho entradas, programa y previo, imagen dentro de imagen, rótulos y sonido que sigue al vídeo. Graba y emite en directo.",
         foto=("pixelswitch-mesa.webp", "PixelSwitch 4K en uso: la presentación en programa con el ponente en un recuadro, la cámara de sala en previo y las ocho entradas debajo"),
