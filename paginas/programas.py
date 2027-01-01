@@ -39,7 +39,7 @@ PROGRAMAS = [
         marcas="Proyecto independiente, sin relación con Vizrt, Blackmagic Design ni Elgato. NDI® es una marca de Vizrt NDI AB.",
     ),
     dict(
-        id="candela", repo="candela", nombre="Candela", que="Mesa de luces DMX",
+        id="candela", repo="candela", dos_idiomas=True, nombre="Candela", que="Mesa de luces DMX",
         resumen="Mesa de luces DMX para Linux: escenas, cuelist con GO, efectos y cabezas móviles por Art-Net, sACN o USB, con más de 2.000 modelos de focos. Libre y gratuita.",
         entrada="Escenas de un toque, cuelist con GO, efectos y cabezas móviles, con el plano del escenario en vivo. Por la red o con un cable USB.",
         foto=("candela-directo.webp", "Candela en directo: las escenas, el plano del escenario con los focos encendidos, los faders de grupo y la cuelist con GO"),
