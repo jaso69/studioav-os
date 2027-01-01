@@ -1,4 +1,4 @@
-"""Los textos en inglés de la página de cada programa. Las capturas, el repositorio y el orden son los de programas.py:
+"""Los textos en inglés de la página de cada programa. El repositorio y el orden son los de programas.py, y las capturas se llaman igual, en web/capturas/en:
 si allí se añade o se quita algo, hay que hacerlo también aquí (generar.py avisa si no cuadran)."""
 
 INGLES = {
@@ -146,4 +146,4 @@ def en_ingles(p):
     for parte in ("apartados", "detalles", "sistemas", "avisos"):
         if len(t[parte]) != len(p[parte]):
             raise SystemExit(f'programas_en.py: {p["id"]} no tiene tantos {parte} como en español')
-    return p | t | dict(foto=(p["foto"][0], t["foto"]), apartados=[a | b for a, b in zip(p["apartados"], t["apartados"])])
+    return p | t | dict(foto=("en/" + p["foto"][0], t["foto"]), apartados=[a | b | dict(foto="en/" + a["foto"]) for a, b in zip(p["apartados"], t["apartados"])])

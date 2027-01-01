@@ -35,7 +35,7 @@ TEXTOS = {
     "en": dict(
         raiz="/en", local="en_US", para="for Linux", coma=".", fuente="paginas/programas_en.py", otro="Español",
         saltar="Skip to content", principal="Main", hace="What it does", detalles="Details", descargar="Download", programas="Programs",
-        boton="Download for", nota="Real screenshots of the program, with demo content. They show the Spanish interface.", detalle="In detail",
+        boton="Download for", nota="Real screenshots of the program, with demo content.", detalle="In detail",
         version="Version {}. Free and open source.", dos=(" In Spanish only for now.", " In English and Spanish."), equipos="Version {}, for 64-bit computers (x86_64).",
         abrir="Double-click the downloaded file, or install it from the terminal:", carpeta="Downloads",
         licencia="GPL-3.0 license.", codigo="Source code", fallo="Report a problem", otros="Other programs",

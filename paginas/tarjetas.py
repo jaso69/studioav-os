@@ -53,10 +53,10 @@ def tarjeta(nombre, titulo, texto, foto):
 def main():
     (WEB / "tarjetas/en").mkdir(parents=True, exist_ok=True)
     tarjeta("studioav-os", "StudioAV-OS", "Linux para auditorios y centros de control", "pixelswitch.webp")
-    tarjeta("en/studioav-os", "StudioAV-OS", "Linux for auditoriums and control rooms", "pixelswitch.webp")
+    tarjeta("en/studioav-os", "StudioAV-OS", "Linux for auditoriums and control rooms", "en/pixelswitch.webp")
     for p in PROGRAMAS:
         tarjeta(p["id"], p["nombre"], f'{p["que"]} para Linux', p["foto"][0])
-        tarjeta(f'en/{p["id"]}', p["nombre"], f'{en_ingles(p)["que"]} for Linux', p["foto"][0])
+        tarjeta(f'en/{p["id"]}', p["nombre"], f'{en_ingles(p)["que"]} for Linux', en_ingles(p)["foto"][0])
     logotipo(256).save(WEB / "favicon.ico", sizes=[(16, 16), (32, 32), (48, 48)])
     logotipo(180, redondo=False).convert("RGB").save(WEB / "apple-touch-icon.png", optimize=True)
 
