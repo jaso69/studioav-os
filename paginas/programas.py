@@ -72,7 +72,7 @@ PROGRAMAS = [
         marcas="Proyecto independiente, sin relación con los fabricantes de los focos. La biblioteca de focos viene de Open Fixture Library (MIT) y de QLC+ (Apache 2.0). Art-Net™ es un diseño de Artistic Licence Holdings Ltd.",
     ),
     dict(
-        id="patchred", repo="dante-linux", nombre="PatchRed", que="Matriz para redes de audio Dante",
+        id="patchred", repo="dante-linux", dos_idiomas=True, nombre="PatchRed", que="Matriz para redes de audio Dante",
         resumen="Matriz de conexiones para redes de audio Dante en Linux: encuentra los equipos, enseña de dónde recibe cada canal y lo cambia con un clic. Libre y gratuita.",
         entrada="Encuentra los equipos Dante de la red, enseña de dónde recibe cada canal y lo cambia con un clic. Desde Linux, sin otro ordenador.",
         foto=("patchred-matriz.webp", "Matriz de PatchRed: los canales de un stagebox en columnas, los de la mesa de sonido en filas y ocho conexiones en verde"),

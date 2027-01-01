@@ -28,15 +28,15 @@ TEXTOS = {
         raiz="", local="es_ES", para="para Linux", coma=",", fuente="paginas/programas.py", otro="English",
         saltar="Saltar al contenido", principal="Principal", hace="Qué hace", detalles="Detalles", descargar="Descargar", programas="Programas",
         boton="Descargar para", nota="Capturas reales del programa, con contenido de demostración.", detalle="En detalle",
-        version="Versión {}. Software libre y gratuito.", equipos="Versión {}, para equipos de 64 bits (x86_64).",
+        version="Versión {}. Software libre y gratuito.", dos=("", " En español e inglés."), equipos="Versión {}, para equipos de 64 bits (x86_64).",
         abrir="Abre el fichero descargado con doble clic, o instálalo desde el terminal:", carpeta="Descargas",
         licencia="Licencia GPL-3.0.", codigo="Código fuente", fallo="Avisar de un fallo", otros="Otros programas",
         licencias="Código fuente y licencias", marcas="Las demás marcas son de sus dueños.", todo="Todo sobre"),
     "en": dict(
         raiz="/en", local="en_US", para="for Linux", coma=".", fuente="paginas/programas_en.py", otro="Español",
         saltar="Skip to content", principal="Main", hace="What it does", detalles="Details", descargar="Download", programas="Programs",
-        boton="Download for", nota="Real screenshots of the program, with demo content. The interface is in Spanish.", detalle="In detail",
-        version="Version {}. Free and open source. In Spanish only for now.", equipos="Version {}, for 64-bit computers (x86_64). The program is in Spanish only for now.",
+        boton="Download for", nota="Real screenshots of the program, with demo content. They show the Spanish interface.", detalle="In detail",
+        version="Version {}. Free and open source.", dos=(" In Spanish only for now.", " In English and Spanish."), equipos="Version {}, for 64-bit computers (x86_64).",
         abrir="Double-click the downloaded file, or install it from the terminal:", carpeta="Downloads",
         licencia="GPL-3.0 license.", codigo="Source code", fallo="Report a problem", otros="Other programs",
         licencias="Source code and licenses (in Spanish)", marcas="All other trademarks belong to their owners.", todo="More about"),
@@ -90,7 +90,7 @@ def datos(p, version, idioma):
         "@context": "https://schema.org", "@type": "SoftwareApplication", "name": p["nombre"], "description": p["resumen"], "url": url,
         "applicationCategory": "MultimediaApplication", "operatingSystem": "Linux", "softwareVersion": version, "downloadUrl": url + "#descargar",
         "image": f"https://studioav-os.com/tarjetas{TEXTOS[idioma]['raiz']}/{p['id']}.jpg", "screenshot": f"https://studioav-os.com/capturas/{p['foto'][0]}",
-        "license": "https://www.gnu.org/licenses/gpl-3.0.html", "isAccessibleForFree": True, "inLanguage": "es",  # el del programa, no el de la página
+        "license": "https://www.gnu.org/licenses/gpl-3.0.html", "isAccessibleForFree": True, "inLanguage": ["es", "en"] if p.get("dos_idiomas") else "es",  # el del programa, no el de la página
         "sameAs": f"https://github.com/jaso69/{p['repo']}", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"},
     }
     return '<script type="application/ld+json">' + json.dumps(d, ensure_ascii=False).replace("<", "\\u003c") + "</script>"
@@ -149,7 +149,7 @@ def pagina(p, version, paquetes, idioma):
   <div>
     <p>{p["entrada"]}</p>
     {botones(p, paquetes, t)}
-    <p class="menor">{t["version"].format(version)}</p>
+    <p class="menor">{t["version"].format(version)}{t["dos"][p.get("dos_idiomas", False)]}</p>
   </div>
 </section>
 <div class="banda">{captura(*p["foto"], clase=p.get("clase", "cap"), primera=True)}</div>
@@ -164,7 +164,7 @@ def pagina(p, version, paquetes, idioma):
 </section>
 
 <section id="descargar" class="regidor"><div class="banda descarga">
-  <div><h2>{t["descargar"]} {e(p["nombre"])}</h2><p class="suave">{t["equipos"].format(version)}</p>{botones(p, paquetes, t)}</div>
+  <div><h2>{t["descargar"]} {e(p["nombre"])}</h2><p class="suave">{t["equipos"].format(version)}{t["dos"][p.get("dos_idiomas", False)]}</p>{botones(p, paquetes, t)}</div>
   <div>
     <dl class="lista">{lista(p["sistemas"])}</dl>
     <p>{t["abrir"]}</p>
