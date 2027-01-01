@@ -36,7 +36,7 @@ TEXTOS = {
         raiz="/en", local="en_US", para="for Linux", coma=".", fuente="paginas/programas_en.py", otro="Español",
         saltar="Skip to content", principal="Main", hace="What it does", detalles="Details", descargar="Download", programas="Programs",
         boton="Download for", nota="Real screenshots of the program, with demo content. The interface is in Spanish.", detalle="In detail",
-        version="Version {}. Free and open source. Interface and manual in Spanish only for now.", equipos="Version {}, for 64-bit computers (x86_64). The interface and manual are in Spanish only for now.",
+        version="Version {}. Free and open source. In Spanish only for now.", equipos="Version {}, for 64-bit computers (x86_64). The program is in Spanish only for now.",
         abrir="Double-click the downloaded file, or install it from the terminal:", carpeta="Downloads",
         licencia="GPL-3.0 license.", codigo="Source code", fallo="Report a problem", otros="Other programs",
         licencias="Source code and licenses (in Spanish)", marcas="All other trademarks belong to their owners.", todo="More about"),

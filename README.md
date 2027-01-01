@@ -7,6 +7,18 @@ sobre Ubuntu 26.04 LTS.
 
 ![PixelSwitch 4K, la mesa de vídeo de StudioAV-OS](web/capturas/pixelswitch.webp)
 
+## English
+
+StudioAV-OS is a Linux distribution for auditoriums and control rooms, based on Ubuntu 26.04 LTS. It brings together a video
+switcher, a DMX lighting console, a Dante audio routing matrix, room control from a tablet and a video wall on a single
+computer. Everything is open source except RPG-Wall, which has its own license, and some manufacturers' components.
+
+- **Status:** in development. There is a preview for testing, not for use at events: [download](https://studioav-os.com/en/#descargar).
+- **More information and screenshots:** [studioav-os.com/en](https://studioav-os.com/en/)
+- **Language:** the system, its programs and the rest of this README are in Spanish only for now.
+
+Issues in English are welcome.
+
 ## Programas
 
 | Programa | Para qué |
