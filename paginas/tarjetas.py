@@ -8,6 +8,7 @@ import pathlib
 from PIL import Image, ImageDraw, ImageFont
 
 from programas import PROGRAMAS
+from programas_en import en_ingles
 
 WEB = pathlib.Path(__file__).resolve().parent.parent / "web"
 FONDO, LINEA, TEXTO, SUAVE, ACENTO = "#0c0d0f", "#2a2d32", "#eceef0", "#a4a9b0", "#6db9e2"
@@ -50,10 +51,12 @@ def tarjeta(nombre, titulo, texto, foto):
 
 
 def main():
-    (WEB / "tarjetas").mkdir(exist_ok=True)
+    (WEB / "tarjetas/en").mkdir(parents=True, exist_ok=True)
     tarjeta("studioav-os", "StudioAV-OS", "Linux para auditorios y centros de control", "pixelswitch.webp")
+    tarjeta("en/studioav-os", "StudioAV-OS", "Linux for auditoriums and control rooms", "pixelswitch.webp")
     for p in PROGRAMAS:
         tarjeta(p["id"], p["nombre"], f'{p["que"]} para Linux', p["foto"][0])
+        tarjeta(f'en/{p["id"]}', p["nombre"], f'{en_ingles(p)["que"]} for Linux', p["foto"][0])
     logotipo(256).save(WEB / "favicon.ico", sizes=[(16, 16), (32, 32), (48, 48)])
     logotipo(180, redondo=False).convert("RGB").save(WEB / "apple-touch-icon.png", optimize=True)
 
