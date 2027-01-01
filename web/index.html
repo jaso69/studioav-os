@@ -19,7 +19,7 @@
 <a class="saltar" href="#contenido">Saltar al contenido</a>
 <header class="banda">
   <a class="marca" href="#"><img src="iconos/studioav-os.svg" alt="" width="30" height="30">StudioAV-OS</a>
-  <nav aria-label="Principal"><a href="#programas">Programas</a><a href="#regidor">Regidor</a><a href="#sistema">Sistema</a><a href="#estado">Estado</a><a href="#contacto">Contacto</a></nav>
+  <nav aria-label="Principal"><a href="#programas">Programas</a><a href="#regidor">Regidor</a><a href="#sistema">Sistema</a><a href="#descargar">Descargar</a><a href="#estado">Estado</a><a href="#contacto">Contacto</a></nav>
 </header>
 
 <main id="contenido">
@@ -27,7 +27,7 @@
   <h1>Vídeo, luces, sonido y videowall en un solo equipo</h1>
   <div>
     <p>StudioAV-OS es una distribución de Linux para auditorios y centros de control. Reúne los programas de la sala en un sistema que arranca listo para trabajar.</p>
-    <p class="estado">El sistema está en desarrollo. Sus programas ya se pueden descargar.</p>
+    <p class="estado">En desarrollo. Ya se puede probar la <a href="#descargar">versión preliminar 0.6.3</a>.</p>
   </div>
 </section>
 
@@ -78,8 +78,19 @@
   </dl>
 </section>
 
+<section id="descargar" class="regidor"><div class="banda descarga">
+  <div><h2>Descargar la versión preliminar</h2><p class="suave">StudioAV-OS 0.6.3, del 1 de enero de 2027. Solo para pruebas: está probada en máquina virtual, todavía no en equipos reales. No la uses en un evento.</p><p class="botones"><a class="boton" href="https://descargas.studioav-os.com/studioav-os_0.6.3.iso" aria-label="Descargar StudioAV-OS 0.6.3, imagen ISO, 3,7 GB">Descargar StudioAV-OS<small>.iso · 3,7 GB</small></a></p></div>
+  <div>
+    <dl class="lista"><div><dt>Equipo</dt><dd>PC de 64 bits (x86_64) con UEFI y Secure Boot desactivado</dd></div><div><dt>Disco</dt><dd>24 GB o más. La instalación borra el disco que elijas</dd></div><div><dt>USB</dt><dd>4 GB o más. Se borra al grabar la imagen</dd></div></dl>
+    <p>Graba la imagen en el USB con <a href="https://etcher.balena.io/">balenaEtcher</a>, para Windows, macOS y Linux. Después, arranca el equipo desde el USB y sigue los pasos en pantalla.</p>
+    <p>RPG-Wall funciona en modo DEMO sin licencia. Si algo falla, escribe a <a href="mailto:info@studioav-os.com">info@studioav-os.com</a>.</p>
+    <p>Para comprobar la descarga, su <a href="https://descargas.studioav-os.com/studioav-os_0.6.3.iso.sha256">SHA-256</a>:</p>
+    <pre><code>1f3cba3d5cf40343f7b482b4e777a8a9894858b9fcdd0bba9ee3a31b26cd47fc</code></pre>
+  </div>
+</div></section>
+
 <section id="estado" class="banda partida">
-  <div><h2>Estado del proyecto</h2><p class="suave">La base, los programas y el escritorio ya funcionan en máquina virtual, y falta probarlos en equipos reales. No hay fecha de salida; la descarga aparecerá aquí.</p></div>
+  <div><h2>Estado del proyecto</h2><p class="suave">La base, los programas y el escritorio ya funcionan en máquina virtual, y falta probarlos en equipos reales. No hay fecha para la versión definitiva.</p></div>
   <ol>
     <li><b>Base</b><span>Imagen e instalador gráfico</span><em>Hecho</em></li>
     <li><b>Programas</b><span>Los cinco, con sus permisos USB</span><em>Hecho</em></li>

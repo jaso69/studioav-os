@@ -3,7 +3,7 @@
 Vídeo, luces, sonido y videowall en un solo equipo. Una distribución de Linux para auditorios y centros de control,
 sobre Ubuntu 26.04 LTS.
 
-**En desarrollo: todavía no hay descarga.** Más información en [studioav-os.com](https://studioav-os.com).
+**En desarrollo.** Hay una versión preliminar para probarlo en [studioav-os.com](https://studioav-os.com/#descargar).
 
 ![PixelSwitch 4K, la mesa de vídeo de StudioAV-OS](web/capturas/pixelswitch.webp)
 
