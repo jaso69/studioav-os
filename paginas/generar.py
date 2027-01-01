@@ -56,6 +56,19 @@ def lista(pares):
     return "".join(f"<div><dt>{e(a)}</dt><dd>{b}</dd></div>" for a, b in pares)
 
 
+def datos(p, version):
+    """Los datos estructurados para los buscadores (schema.org)."""
+    url = f"https://studioav-os.com/{p['id']}/"
+    d = {
+        "@context": "https://schema.org", "@type": "SoftwareApplication", "name": p["nombre"], "description": p["resumen"], "url": url,
+        "applicationCategory": "MultimediaApplication", "operatingSystem": "Linux", "softwareVersion": version, "downloadUrl": url + "#descargar",
+        "image": f"https://studioav-os.com/tarjetas/{p['id']}.jpg", "screenshot": f"https://studioav-os.com/capturas/{p['foto'][0]}",
+        "license": "https://www.gnu.org/licenses/gpl-3.0.html", "isAccessibleForFree": True, "inLanguage": "es",
+        "sameAs": f"https://github.com/jaso69/{p['repo']}", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"},
+    }
+    return '<script type="application/ld+json">' + json.dumps(d, ensure_ascii=False).replace("<", "\\u003c") + "</script>"
+
+
 def pagina(p, version, paquetes):
     deb, rpm = (paquetes[t][0].rsplit("/", 1)[-1] for t in ("deb", "rpm"))
     apartados = "".join(
@@ -71,15 +84,25 @@ def pagina(p, version, paquetes):
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{e(p["nombre"])} · {e(p["que"])} para Linux</title>
 <meta name="description" content="{e(p["resumen"])}">
-<meta property="og:title" content="{e(p["nombre"])}">
+<meta property="og:title" content="{e(p["nombre"])} · {e(p["que"])} para Linux">
 <meta property="og:description" content="{e(p["resumen"])}">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://studioav-os.com/{p["id"]}/">
+<meta property="og:site_name" content="StudioAV-OS">
+<meta property="og:locale" content="es_ES">
+<meta property="og:image" content="https://studioav-os.com/tarjetas/{p["id"]}.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="{e(p["nombre"])}, {e(p["que"][0].lower() + p["que"][1:])} para Linux">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="https://studioav-os.com/{p["id"]}/">
 <meta name="theme-color" content="#0c0d0f">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="/iconos/studioav-os.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preload" href="/fuentes/archivo.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/estilos.css">
+{datos(p, version)}
 </head>
 <body>
 <a class="saltar" href="#contenido">Saltar al contenido</a>
@@ -90,7 +113,7 @@ def pagina(p, version, paquetes):
 
 <main id="contenido">
 <section class="banda portada">
-  <div><h1>{e(p["nombre"])}</h1><p class="lema">{e(p["que"])}</p></div>
+  <h1>{e(p["nombre"])} <span class="lema">{e(p["que"])} para Linux</span></h1>
   <div>
     <p>{p["entrada"]}</p>
     {botones(p, paquetes)}
