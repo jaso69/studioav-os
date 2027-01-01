@@ -152,6 +152,16 @@ Rehace `web/codigo/index.html` a partir de los avisos de la propia imagen y comp
 un programa nuestro hay que poner allí el enlace a su código. Los avisos quedan en la imagen, en `/usr/share/doc`, junto
 con los de las bibliotecas de nuestros programas; la ISO y el sistema llevan una nota con la dirección de la página.
 
+Los enlaces pueden dejar de funcionar, así que de cada versión publicada se guarda además una copia:
+
+```sh
+imagen/fuentes.py             # cuánto ocupa y si falta algo, sin descargar
+imagen/fuentes.py CARPETA     # la descarga, o sigue donde se quedó (unos 12 GB)
+```
+
+Lleva el código de todos los paquetes, Chromium incluido, y nuestros programas con sus bibliotecas, menos RPG-Wall. Cada
+archivo se comprueba con su suma; para repasarlos, `sha256sum -c --quiet SHA256SUMS` dentro de la carpeta.
+
 ## Estado
 
 Fase 1 (la base), probada en máquina virtual el 30 de diciembre de 2026 con las versiones 0.1.0 y 0.1.0.1:
