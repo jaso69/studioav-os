@@ -96,7 +96,7 @@ PROGRAMAS = [
         marcas="PatchRed no es un producto de Audinate ni tiene su visto bueno. Dante es una marca de Audinate.",
     ),
     dict(
-        id="regidor", repo="regidor", nombre="Regidor", que="Control de sala desde una tablet",
+        id="regidor", repo="regidor", dos_idiomas=True, nombre="Regidor", que="Control de sala desde una tablet",
         resumen="Control de sala desde una tablet: proyectores, pantallas, sonido, cámaras y luces en un solo mando hecho a medida, con un equipo Linux. Libre y gratuito.",
         entrada="Proyectores, pantallas, sonido, cámaras y luces en un solo mando. Se crea solo con los equipos de la sala, se ajusta a medida y se abre en las tablets.",
         clase="cap tablet",
