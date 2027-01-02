@@ -19,7 +19,7 @@ NUESTROS = {
     "pixelswitch": ("PixelSwitch 4K", "0.18.1", GITHUB + "PixelSwitch-4K/tree/v0.18.1"),
     "candela": ("Candela", "0.4.0", GITHUB + "candela/tree/v0.4.0"),
     "patchred": ("PatchRed", "0.2.0", GITHUB + "dante-linux/tree/v0.2.0"),
-    "regidor": ("Regidor", "0.19.0", GITHUB + "regidor/tree/v0.19.0"),
+    "regidor": ("Regidor", "0.20.0", GITHUB + "regidor/tree/v0.20.0"),
 }
 # Sin código fuente completo: se reparten tal como los da el fabricante, con sus condiciones.
 CERRADOS = r"nvidia-graphics-drivers|linux-restricted|.*-microcode$|linux-firmware"

@@ -246,3 +246,7 @@ RPG-Wall 0.1.37), y añade Firefox y LibreOffice. Probada en máquina virtual el
 cinco programas en inglés y un documento de cada tipo de Office; en RPG-Wall, a la vez, una página con Chromium, otra con Firefox y un
 escritorio remoto VNC. Actualización de la 0.6.3 conservando lo de Regidor y Candela, los ficheros y el nombre del equipo. La ISO
 pasa de 4 GB: hace falta un USB de 8.
+
+La 0.7.1 lleva Regidor 0.20.0, que graba presets manteniendo pulsado el botón. Probada en máquina virtual el mismo día: instalación
+desde cero, abriendo los cinco programas, y actualización de la 0.7.0 conservando la mesa, el mando, su tablet y los ficheros. En los
+dos casos, la orden de grabar que envía la tablet guarda una escena en una Midas M32R simulada, con su nombre y su nota.
