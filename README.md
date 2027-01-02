@@ -15,7 +15,7 @@ computer. Everything is open source except RPG-Wall, which has its own license, 
 
 - **Status:** in development. There is a preview for testing, not for use at events: [download](https://studioav-os.com/en/#descargar).
 - **More information and screenshots:** [studioav-os.com/en](https://studioav-os.com/en/)
-- **Language:** the system, its programs and the rest of this README are in Spanish only for now.
+- **Language:** the five programs are in English and Spanish. The installer, the desktop and the rest of this README are in Spanish only for now.
 
 Issues in English are welcome.
 

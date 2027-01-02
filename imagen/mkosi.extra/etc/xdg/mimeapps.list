@@ -1,0 +1,7 @@
+# El navegador y el visor de PDF de fábrica: hay más de un programa que abre lo mismo. Se cambian en las Preferencias
+# del sistema.
+[Default Applications]
+application/pdf=org.kde.okular.desktop
+text/html=chromium-browser.desktop
+x-scheme-handler/http=chromium-browser.desktop
+x-scheme-handler/https=chromium-browser.desktop

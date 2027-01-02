@@ -32,8 +32,8 @@ done
 sed -i 's/^Exec=wallc$/Exec=studioav-abrir rpg-wall/' /usr/share/applications/videowall.desktop
 grep -q '^Exec=studioav-abrir rpg-wall$' /usr/share/applications/videowall.desktop
 # Fuera del menú lo que no le dice nada a quien maneja la sala.
-for f in org.freedesktop.Xwayland python3.14 remmina-gnome org.remmina.Remmina-file org.kde.plasma.emojier wallui; do
-    [ ! -e /usr/share/applications/$f.desktop ] || echo NoDisplay=true >> /usr/share/applications/$f.desktop
+for f in org.freedesktop.Xwayland python3.14 remmina-gnome org.remmina.Remmina-file org.kde.plasma.emojier wallui libreoffice-draw libreoffice-math; do
+    [ ! -e /usr/share/applications/$f.desktop ] || sed -i -e '/^NoDisplay=/d' -e 's/^\[Desktop Entry\]$/&\nNoDisplay=true/' /usr/share/applications/$f.desktop
 done
 # Un agente de localización que sobra: el equipo no se mueve.
 rm -f /etc/xdg/autostart/geoclue-demo-agent.desktop

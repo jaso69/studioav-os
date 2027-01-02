@@ -1,0 +1,16 @@
+# De esos repositorios, solo los navegadores.
+Package: *
+Pin: origin packages.linuxmint.com
+Pin-Priority: -1
+
+Package: chromium
+Pin: origin packages.linuxmint.com
+Pin-Priority: 900
+
+Package: *
+Pin: origin packages.mozilla.org
+Pin-Priority: -1
+
+Package: firefox-esr firefox-esr-l10n-es-es
+Pin: origin packages.mozilla.org
+Pin-Priority: 900

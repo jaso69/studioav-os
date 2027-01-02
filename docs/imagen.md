@@ -92,7 +92,7 @@ equipo: sin ella funciona en modo DEMO.
 | PixelSwitch 4K | Códecs de GStreamer, Vulkan, `avahi-daemon` para NDI, Stream Deck (`72-studioav-usb.rules`) |
 | Candela | Interfaces DMX por USB (grupo `dialout`), MIDI (grupo `audio`) |
 | PatchRed | Solo la red |
-| RPG-Wall | Chromium para las páginas web y Remmina para los escritorios remotos |
+| RPG-Wall | Chromium o Firefox para las páginas web, `ffmpeg` y `poppler-utils` para cámaras y PDF, y Remmina para los escritorios remotos |
 | Regidor | El puerto 80, para las tablets, y RS-232 (grupo `dialout`) |
 
 Todos corren con la cuenta `operador`, sin contraseña ni permisos de administrador. Regidor es, además, tres servicios del
@@ -100,14 +100,19 @@ sistema con sus propias cuentas. Viene apagado (`00-studioav.preset`): se encien
 entonces arranca con el equipo, aunque nadie abra su ventana. Lo suyo queda en su carpeta, en la
 partición de datos, y las actualizaciones no lo tocan.
 
-**Chromium** sale del repositorio de Linux Mint, porque en Ubuntu es un *snap*. `mkosi.sandbox/` limita ese
-repositorio a ese paquete. Huella de su clave: `302F 0738 F465 C153 5761 F965 A661 6109 451B BBF2`.
+**Los navegadores** salen de otros repositorios, porque en Ubuntu son *snaps*. `mkosi.sandbox/` los limita a esos paquetes.
+El de fábrica es Chromium (`etc/xdg/mimeapps.list`).
+
+| Navegador | Repositorio | Huella de su clave |
+|---|---|---|
+| Chromium | Linux Mint | `302F 0738 F465 C153 5761 F965 A661 6109 451B BBF2` |
+| Firefox ESR | Mozilla | `35BA A0B3 3E9E B396 F59C A838 C0BA 5CE6 DC63 15A3` |
 
 ## El escritorio
 
 Al encender sale el escritorio, KDE Plasma, sin pedir contraseña. Los cinco programas están en el escritorio, en la
-barra y al abrir el menú. También hay gestor de ficheros, navegador, visor de PDF y de fotos, reproductor de vídeo y
-las Preferencias del sistema, donde se cambian los monitores, el sonido y la red.
+barra y al abrir el menú. También hay gestor de ficheros, navegador, LibreOffice (Writer, Calc e Impress), visor de PDF y de
+fotos, reproductor de vídeo y las Preferencias del sistema, donde se cambian los monitores, el sonido y la red.
 
 | Pieza | Qué hace |
 |---|---|
@@ -156,10 +161,10 @@ Los enlaces pueden dejar de funcionar, así que de cada versión publicada se gu
 
 ```sh
 imagen/fuentes.py             # cuánto ocupa y si falta algo, sin descargar
-imagen/fuentes.py CARPETA     # la descarga, o sigue donde se quedó (unos 12 GB)
+imagen/fuentes.py CARPETA     # la descarga, o sigue donde se quedó (unos 14 GB)
 ```
 
-Lleva el código de todos los paquetes, Chromium incluido, y nuestros programas con sus bibliotecas, menos RPG-Wall. Cada
+Lleva el código de todos los paquetes, Chromium y Firefox incluidos, y nuestros programas con sus bibliotecas, menos RPG-Wall. Cada
 archivo se comprueba con su suma; para repasarlos, `sha256sum -c --quiet SHA256SUMS` dentro de la carpeta.
 
 ## Estado
@@ -235,3 +240,9 @@ ya conectada. El mando, hecho con un botón por cruce, se pasa a matriz y maneja
 La 0.6.3 lleva Regidor 0.18.2, con «Tapar imagen» dentro de la matriz. Probada en máquina virtual el mismo día: instalación
 desde cero, abriendo los cinco programas, y actualización de la 0.6.2 conservando el equipo, el mando y su tablet. El mando, con
 32 botones sueltos de tapar, se pasa al bloque nuevo y maneja una Extron de 16 salidas simulada.
+
+La 0.7.0 lleva los cinco programas en español y en inglés (PixelSwitch 0.18.1, Candela 0.4.0, PatchRed 0.2.0, Regidor 0.19.0 y
+RPG-Wall 0.1.37), y añade Firefox y LibreOffice. Probada en máquina virtual el 2 de enero de 2027: instalación desde cero, abriendo los
+cinco programas en inglés y un documento de cada tipo de Office; en RPG-Wall, a la vez, una página con Chromium, otra con Firefox y un
+escritorio remoto VNC. Actualización de la 0.6.3 conservando lo de Regidor y Candela, los ficheros y el nombre del equipo. La ISO
+pasa de 4 GB: hace falta un USB de 8.

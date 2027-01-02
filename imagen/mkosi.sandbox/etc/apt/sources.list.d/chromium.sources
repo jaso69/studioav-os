@@ -1,7 +1,0 @@
-# Chromium en .deb. La huella de la clave, en docs/imagen.md.
-Types: deb
-URIs: http://packages.linuxmint.com
-Suites: zena
-Components: upstream
-Architectures: amd64
-Signed-By: /etc/apt/keyrings/linuxmint.gpg

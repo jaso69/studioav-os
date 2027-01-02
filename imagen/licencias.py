@@ -16,10 +16,10 @@ PAGINA = AQUI.parent / "web/codigo/index.html"
 GITHUB = "https://github.com/jaso69/"
 # Los nuestros: nombre, versión y su código en esa versión.
 NUESTROS = {
-    "pixelswitch": ("PixelSwitch 4K", "0.17.0", GITHUB + "PixelSwitch-4K/tree/v0.17.0"),
-    "candela": ("Candela", "0.3.1", GITHUB + "candela/tree/v0.3.1"),
-    "patchred": ("PatchRed", "0.1.1", GITHUB + "dante-linux/tree/70ff3d0"),
-    "regidor": ("Regidor", "0.18.2", GITHUB + "regidor/tree/v0.18.2"),
+    "pixelswitch": ("PixelSwitch 4K", "0.18.1", GITHUB + "PixelSwitch-4K/tree/v0.18.1"),
+    "candela": ("Candela", "0.4.0", GITHUB + "candela/tree/v0.4.0"),
+    "patchred": ("PatchRed", "0.2.0", GITHUB + "dante-linux/tree/v0.2.0"),
+    "regidor": ("Regidor", "0.19.0", GITHUB + "regidor/tree/v0.19.0"),
 }
 # Sin código fuente completo: se reparten tal como los da el fabricante, con sus condiciones.
 CERRADOS = r"nvidia-graphics-drivers|linux-restricted|.*-microcode$|linux-firmware"
@@ -32,7 +32,8 @@ def paquetes(status):
         if "installed" not in f.get("Status", "").split():
             continue
         m = re.match(r"(\S+)(?: \((.*)\))?", f.get("Source", f["Package"]))
-        yield (m[1], m[2] or f["Version"]), f["Package"]
+        fuente = "firefox-esr" if m[1].startswith("firefox-esr") else m[1]  # sus idiomas salen del mismo código
+        yield (fuente, m[2] or f["Version"]), f["Package"]
 
 
 NOMBRES = {"expat": "MIT", "apache-2": "Apache-2.0", "x11": "MIT", "mit/x11": "MIT", "psf": "PSF-2.0", "public-domain": "dominio público"}
@@ -70,6 +71,9 @@ def licencias(aviso):
 def enlace(fuente, version):
     if fuente == "chromium":
         return f"https://commondatastorage.googleapis.com/chromium-browser-official/chromium-{version.split('~')[0]}.tar.xz"
+    if fuente == "firefox-esr":
+        v = version.split("~")[0]
+        return f"https://archive.mozilla.org/pub/firefox/releases/{v}/source/firefox-{v}.source.tar.xz"
     return f"https://launchpad.net/ubuntu/+source/{fuente}/{urllib.parse.quote(version, safe=':~+.-')}"
 
 
@@ -99,6 +103,8 @@ def reunir(version):
             aviso = raiz / "usr/share/doc" / nombre / "copyright"
             if nombre == "chromium":  # su aviso, de Linux Mint, es el de otro programa
                 avisos += ["BSD-3-clause", "LGPL-2.1+", "MIT", "Apache-2.0"]
+            elif nombre.startswith("firefox-esr"):
+                avisos.append("MPL-2.0")
             elif aviso.exists():
                 avisos += licencias(aviso.read_text(errors="replace"))
 
@@ -229,7 +235,7 @@ PLANTILLA = """<!DOCTYPE html>
 </section>
 
 <section id="abierto" class="banda partida">
-  <div><h2>De código abierto</h2><p class="suave">{{TOTAL}} paquetes. Casi todos son de Ubuntu, y el enlace lleva a su código en Launchpad, con los cambios de Ubuntu incluidos. Chromium lo empaqueta Linux Mint.</p></div>
+  <div><h2>De código abierto</h2><p class="suave">{{TOTAL}} paquetes. Casi todos son de Ubuntu, y el enlace lleva a su código en Launchpad, con los cambios de Ubuntu incluidos. Chromium lo empaqueta Linux Mint, y Firefox, Mozilla.</p></div>
   <div class="tabla"><table>{{CABEZA}}<tbody>
 {{LIBRES}}
 </tbody></table></div>

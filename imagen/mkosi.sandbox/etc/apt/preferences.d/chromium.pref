@@ -1,8 +1,0 @@
-# De ese repositorio, solo Chromium.
-Package: *
-Pin: origin packages.linuxmint.com
-Pin-Priority: -1
-
-Package: chromium
-Pin: origin packages.linuxmint.com
-Pin-Priority: 900

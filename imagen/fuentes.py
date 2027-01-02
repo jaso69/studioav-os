@@ -58,6 +58,14 @@ def de_chromium(clave):
     return indice("zena/upstream", MINT, "gz")[clave] + [(url, int(abrir(url).headers["Content-Length"]), suma)]
 
 
+def de_firefox(clave):
+    """El código de Firefox, con la suma que publica Mozilla."""
+    url = licencias.enlace(*clave)
+    base, nombre = url.split("/source/")
+    suma = re.search(rf"^([0-9a-f]{{64}})  source/{re.escape(nombre)}$", abrir(base + "/SHA256SUMS").read().decode(), re.M)[1]
+    return [(url, int(abrir(url).headers["Content-Length"]), suma)]
+
+
 def incrustados(estado):
     """Lo que otros paquetes llevan dentro, compilado: Built-Using y Static-Built-Using."""
     for b in estado.split("\n\n"):
@@ -165,6 +173,8 @@ def main():
         for k in pedir:
             if k[0] == "chromium":
                 conocidos[k] = de_chromium(k)
+            elif k[0] == "firefox-esr":
+                conocidos[k] = de_firefox(k)
         faltan = [k for k in pedir if k not in conocidos]
         for k, a in zip(faltan, h.map(de_launchpad, faltan)):
             if a:
